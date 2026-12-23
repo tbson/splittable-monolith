@@ -94,10 +94,9 @@ test("the same event ten times at once: one record, and every email has its key"
     const { subscriptionId, event } = await newCancellation();
     const answers = await Promise.all(Array.from({ length: 10 }, () => deliver(event)));
     expect(answers.flat()).toEqual(Array(10).fill("ack"));
-    const [record, ...others] = await sendsOf(subscriptionId);
-    expect(others).toEqual([]);
+    expect(await sendsOf(subscriptionId)).toHaveLength(1);
     const keys = new Set(emails().map((email) => email.key));
-    expect([...keys]).toEqual([`campaign-send-${record!.id}`]);
+    expect([...keys]).toEqual([`winback-${subscriptionId}`]);
 });
 
 test("an email that fails is tried again, and doesn't stop the next message", async () => {

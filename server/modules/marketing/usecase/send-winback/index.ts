@@ -29,7 +29,9 @@ export async function sendWinback(
     // If we stop between these two lines, the next try sends the email again, with the same key.
     // The other order could lose it.
     await sendEmail({
-        key: `campaign-send-${send.id}`,
+        // From what the email is about, not from the row's id: another database would give that id
+        // to another customer's email.
+        key: `winback-${subscriptionId}`,
         to,
         subject: campaign.subject,
         text: campaign.body
