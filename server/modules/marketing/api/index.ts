@@ -1,9 +1,18 @@
-import { Hono } from "hono";
-import type { AppEnv } from "#server/env.ts";
-import { owner } from "#server/modules/identity/api/index.ts";
-import { listSendsHandler } from "#server/modules/marketing/usecase/list-sends/index.ts";
+import { openDb } from "#server/db/client.ts";
+import { exportCopy, importCopy } from "#server/modules/marketing/internal/copy-repo.ts";
+import { findSends } from "#server/modules/marketing/internal/send-repo.ts";
+import { sendWinback } from "#server/modules/marketing/usecase/send-winback/index.ts";
+import type { Marketing } from "./contract.ts";
 
-// Started by an event: see server/app/events.ts.
-export { sendWinback } from "#server/modules/marketing/usecase/send-winback/index.ts";
+export type { Marketing, MarketingCopy } from "./contract.ts";
 
-export const marketingRouter = new Hono<AppEnv>().get("/", owner(), listSendsHandler);
+// Marketing on the database it is given: the app's, or its own.
+export function openMarketing(d1: D1Database): Marketing {
+    const db = openDb(d1);
+    return {
+        sendWinback: (input) => sendWinback(db, input, new Date()),
+        listSends: (tenantId) => findSends(db, tenantId),
+        exportCopy: () => exportCopy(db),
+        importCopy: (copy) => importCopy(db, copy)
+    };
+}

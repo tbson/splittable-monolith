@@ -1,7 +1,8 @@
 import { openDb } from "#server/db/client.ts";
 import type { AppEvent, Env } from "#server/env.ts";
 import { recordCancellationAnnounced } from "#server/modules/billing/api/index.ts";
-import { sendWinback } from "#server/modules/marketing/api/index.ts";
+import { findOwnerEmails } from "#server/modules/identity/api/index.ts";
+import { marketingFor } from "./marketing.ts";
 
 // Who reacts to what. It lives here because the app is where modules meet: the module that
 // announces an event never learns who listens.
@@ -10,7 +11,8 @@ async function handle(event: AppEvent, env: Env) {
     switch (event.type) {
         case "subscription.cancelled": {
             const { tenantId, subscriptionId } = event;
-            await sendWinback(db, { tenantId, subscriptionId }, new Date());
+            const to = await findOwnerEmails(db, tenantId);
+            await marketingFor(env, tenantId).sendWinback({ tenantId, subscriptionId, to });
             // Last, when every listener is done. Until then the sweep announces it again.
             await recordCancellationAnnounced(db, subscriptionId, new Date());
             return;

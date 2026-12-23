@@ -1,4 +1,5 @@
 import type { SubscriptionCancelled } from "#server/modules/billing/api/events.ts";
+import type { Marketing } from "#server/modules/marketing/api/index.ts";
 
 // Everything that travels through the queue. Another module's event is added with `|`.
 export type AppEvent = SubscriptionCancelled;
@@ -7,6 +8,9 @@ export type Env = {
     DB: D1Database;
     EVENTS: Queue<AppEvent>; // handled in server/app/events.ts
     SESSION_SECRET: string; // signs the session cookie
+    MARKETING: Marketing; // the new Worker (marketing/index.ts)
+    // The workspaces it acts for: "" for none, "1,5" for some, "all". Read in server/app/marketing.ts.
+    MARKETING_TENANTS: string;
 };
 
 export type RoleName = "OWNER" | "USER";

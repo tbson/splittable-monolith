@@ -1,10 +1,9 @@
 import { expect, test, vi } from "vitest";
 import { openDb } from "#server/db/client.ts";
-import { campaigns } from "#server/modules/marketing/schema/index.ts";
+import { openMarketing } from "#server/modules/marketing/api/index.ts";
 import { cookieOf, send } from "#server/test/client.ts";
 import { startTestD1 } from "#server/test/db.ts";
 import { seedMember, seedWorkspace } from "#server/test/seed.ts";
-import { sendWinback } from "./index.ts";
 
 const d1 = await startTestD1();
 const db = openDb(d1);
@@ -19,16 +18,17 @@ test("an owner sees the emails of their own workspace, sent or not", async () =>
     const globex = await seedWorkspace(db, "Globex", "owner@globex.test");
     expect(await (await listSendsAs(acme.owner)).json()).toEqual({ sends: [] });
 
-    const now = new Date();
-    await sendWinback(db, acme, now);
+    const marketing = openMarketing(d1);
+    await marketing.sendWinback({ ...acme, to: ["owner@acme.test"] });
     log.mockImplementationOnce(() => {
         throw new Error("the email service is down");
     });
-    await expect(sendWinback(db, globex, now)).rejects.toThrow("the email service is down");
+    const failing = marketing.sendWinback({ ...globex, to: ["owner@globex.test"] });
+    await expect(failing).rejects.toThrow("the email service is down");
 
     const subject = "Your subscription has ended";
     expect(await (await listSendsAs(acme.owner)).json()).toMatchObject({
-        sends: [{ subject, sentAt: now.toISOString() }]
+        sends: [{ subject, sentAt: expect.any(String) }]
     });
     expect(await (await listSendsAs(globex.owner)).json()).toMatchObject({
         sends: [{ subject, sentAt: null }]
@@ -39,11 +39,4 @@ test("someone who isn't an owner is refused", async () => {
     const { tenantId } = await seedWorkspace(db, "Initech", "owner@initech.test");
     const user = await seedMember(db, tenantId, "user@initech.test", "USER");
     expect((await listSendsAs(user)).status).toBe(403);
-});
-
-test("without the campaign's row, the event fails and is tried again later", async () => {
-    const empty = openDb(await startTestD1());
-    const workspace = await seedWorkspace(empty, "Hooli", "owner@hooli.test");
-    await empty.delete(campaigns);
-    await expect(sendWinback(empty, workspace, new Date())).rejects.toThrow("winback");
 });

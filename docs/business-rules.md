@@ -30,9 +30,9 @@ Paths are inside `server/modules/`.
 | Rule | Must be true | Module | Enforced in | Status |
 |---|---|---|---|---|
 | A cancelled subscription brings a win-back email, right away | Eventually | Marketing, told by Billing | `marketing/usecase/send-winback/`, started by `server/app/events.ts`; `billing/usecase/announce-cancellations/` repeats what was missed | The demo writes the email to the log |
-| It goes to the workspace's owners who aren't locked | When acting | Marketing asks Identity | `findOwnerEmails` in `identity/internal/member-repo.ts` | |
+| It goes to the workspace's owners who aren't locked | When acting | The app asks Identity, and tells Marketing | `findOwnerEmails` in `identity/internal/member-repo.ts`, called in `../app/events.ts` | |
 | One win-back email per cancellation | At every commit for the record | Marketing | The unique index `campaign_sends_subscription_id_campaign_id_key` | The email itself can repeat after a crash, or when two copies of the event run at once. It then has the same key, for the email service to drop |
-| Only an owner sees which emails the workspace got | When acting | Marketing | `owner()` on the route in `marketing/api/index.ts` | |
+| Only an owner sees which emails the workspace got | When acting | The app | `owner()` on the route in `../app/campaign-sends.ts` | |
 | People can refuse marketing emails | When acting | Marketing | None | Not built. A real product needs it before it sends the first one |
 
 ## The owner decides about money

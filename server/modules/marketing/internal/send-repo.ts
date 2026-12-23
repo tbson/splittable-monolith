@@ -35,8 +35,10 @@ export async function recordSent(db: Db, id: number, now: Date) {
     await db.update(campaignSends).set({ sentAt: now }).where(eq(campaignSends.id, id));
 }
 
+export type Send = { id: number; subject: string; createdAt: Date; sentAt: Date | null };
+
 // A join is fine here: both tables are Marketing's.
-export async function findSends(db: Db, tenantId: number) {
+export async function findSends(db: Db, tenantId: number): Promise<Send[]> {
     return db
         .select({
             id: campaignSends.id,

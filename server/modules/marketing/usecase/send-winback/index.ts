@@ -1,5 +1,4 @@
 import type { Db } from "#server/db/client.ts";
-import { findOwnerEmails } from "#server/modules/identity/api/index.ts";
 import { sendEmail } from "#server/modules/marketing/internal/email.ts";
 import {
     findCampaign,
@@ -7,16 +6,16 @@ import {
     recordSent
 } from "#server/modules/marketing/internal/send-repo.ts";
 
-export type Input = { tenantId: number; subscriptionId: number };
+// `to` is the workspace's owners. The caller asks Identity, so Marketing doesn't have to.
+export type Input = { tenantId: number; subscriptionId: number; to: string[] };
 export type Result = "sent" | "already_sent" | "no_recipient";
 
 // Started by an event, which may arrive more than once, so it must be safe to repeat.
 export async function sendWinback(
     db: Db,
-    { tenantId, subscriptionId }: Input,
+    { tenantId, subscriptionId, to }: Input,
     now: Date
 ): Promise<Result> {
-    const to = await findOwnerEmails(db, tenantId);
     if (to.length === 0) return "no_recipient";
 
     // Not a failure the business knows about: the app was set up without its data. The event is

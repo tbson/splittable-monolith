@@ -1,5 +1,6 @@
 import { app } from "#server/app/app.ts";
 import type { Env } from "#server/env.ts";
+import { openMarketing } from "#server/modules/marketing/api/index.ts";
 import { signSession } from "#server/modules/identity/internal/session.ts";
 import { fakeQueue } from "./queue.ts";
 
@@ -7,7 +8,13 @@ const ORIGIN = "http://localhost";
 export const SECRET = "test-secret";
 
 export function testEnv(d1: D1Database): Env {
-    return { DB: d1, EVENTS: fakeQueue().queue, SESSION_SECRET: SECRET };
+    return {
+        DB: d1,
+        EVENTS: fakeQueue().queue,
+        SESSION_SECRET: SECRET,
+        MARKETING: openMarketing(d1),
+        MARKETING_TENANTS: ""
+    };
 }
 
 // The cookie of someone who has signed in, without the cost of signing in.

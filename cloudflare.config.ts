@@ -29,7 +29,10 @@ export default defineConfig(({ mode }) => ({
             DB: bindings.d1({ name: "splittable-monolith", id: d1IdFor(mode) }),
             EVENTS: bindings.queue({ name: "splittable-monolith-events" }),
             // Signs the session cookie. Locally from .dev.vars, deployed from .prod.vars.
-            SESSION_SECRET: bindings.secret()
+            SESSION_SECRET: bindings.secret(),
+            // Marketing's own Worker, and the workspaces that it acts for (server/app/marketing.ts).
+            MARKETING: bindings.worker({ worker: "splittable-monolith-marketing" }),
+            MARKETING_TENANTS: bindings.text("")
         }
     }
 }));

@@ -1,7 +1,5 @@
 import { index, integer, sqliteTable, text, unique } from "drizzle-orm/sqlite-core";
 import { createdAt, id } from "#server/db/columns.ts";
-import { subscriptions } from "#server/modules/billing/schema/index.ts";
-import { tenants } from "#server/modules/identity/schema/index.ts";
 
 // What we say to customers, and when. The wording is data, so changing it needs no deploy.
 export const campaigns = sqliteTable("campaigns", {
@@ -23,14 +21,9 @@ export const campaignSends = sqliteTable(
         campaignId: integer("campaign_id")
             .notNull()
             .references(() => campaigns.id, { onDelete: "restrict" }),
-        // Other modules' rows: they can't be deleted while a send points at them. The subscription
-        // already knows its workspace, but only Billing may look there.
-        tenantId: integer("tenant_id")
-            .notNull()
-            .references(() => tenants.id, { onDelete: "restrict" }),
-        subscriptionId: integer("subscription_id")
-            .notNull()
-            .references(() => subscriptions.id, { onDelete: "restrict" }),
+        // Other modules' rows, as plain numbers: they may be in another database.
+        tenantId: integer("tenant_id").notNull(),
+        subscriptionId: integer("subscription_id").notNull(),
         sentAt: integer("sent_at", { mode: "timestamp_ms" }),
         createdAt: createdAt()
     },
