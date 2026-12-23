@@ -1,7 +1,12 @@
-export type Env = { DB: D1Database };
+export type Env = {
+    DB: D1Database;
+    SESSION_SECRET: string; // signs the session cookie
+};
 
-// The signed-in person, in the workspace they are working in.
-export type Member = { id: number; tenantId: number; role: "OWNER" | "USER" };
+export type RoleName = "OWNER" | "USER";
 
-// `member` is missing when nobody is signed in.
+// The signed-in person, in the workspace they are working in. The guard sets it.
+export type Member = { id: number; tenantId: number; role: RoleName };
+
+// `member` is missing on a route marked pub().
 export type AppEnv = { Bindings: Env; Variables: { member?: Member } };

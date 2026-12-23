@@ -1,0 +1,66 @@
+import type { Context } from "hono";
+import { type Db, openDb } from "#server/db/client.ts";
+import type { AppEnv } from "#server/env.ts";
+import {
+    findCredentialByEmail,
+    recordFailure,
+    recordSuccess
+} from "#server/modules/identity/internal/credential-repo.ts";
+import { findPrimaryMember } from "#server/modules/identity/internal/member-repo.ts";
+import { DUMMY_HASH, isPasswordCorrect } from "#server/modules/identity/internal/password.ts";
+import { signSession } from "#server/modules/identity/internal/session.ts";
+import type { ErrOf } from "#server/utils/err-util.ts";
+import { decide } from "./logic.ts";
+import { present } from "./pres.ts";
+
+const MAX_FAILURES = 5;
+const LOCKOUT_MS = 15 * 60 * 1000;
+
+export type Input = { email: string; password: string };
+export type Result =
+    | { token: string }
+    | ErrOf<"invalid_credentials" | "too_many_attempts" | "no_workspace" | "locked">;
+
+export async function signIn(
+    db: Db,
+    sessionSecret: string,
+    { email, password }: Input,
+    now: Date
+): Promise<Result> {
+    const credential = await findCredentialByEmail(db, email);
+
+    // The lockout is a rule, but it isn't in the core: only one SQL statement that checks and
+    // counts can stop guesses sent in parallel. It comes before the hash, which is expensive.
+    if (credential) {
+        const failure = await recordFailure(db, credential.id, now, MAX_FAILURES, LOCKOUT_MS);
+        if (failure.kind === "lockedOut") {
+            const minutes = Math.ceil((failure.unlocksAt.getTime() - now.getTime()) / 60_000);
+            return { error: "too_many_attempts", params: { minutes } };
+        }
+    }
+    // Always one hash, so an unknown email takes as long as a wrong password.
+    const hashOk = await isPasswordCorrect(password, credential?.passwordHash ?? DUMMY_HASH);
+    // Only the right password earns another query.
+    let member;
+    if (credential && hashOk) member = await findPrimaryMember(db, credential.userId);
+
+    const decision = decide({ credentialId: credential?.id, hashOk, member });
+
+    switch (decision.kind) {
+        case "wrongPassword":
+            return { error: decision.error }; // recordFailure has counted it
+        case "refused":
+            await recordSuccess(db, decision.credentialId);
+            return { error: decision.error };
+        case "accepted": {
+            await recordSuccess(db, decision.credentialId);
+            const { id, tenantId } = decision.member;
+            return { token: await signSession({ memberId: id, tenantId }, sessionSecret, now) };
+        }
+    }
+}
+
+export async function signInHandler(c: Context<AppEnv, string, { out: { json: Input } }>) {
+    const input = c.req.valid("json");
+    return present(c, await signIn(openDb(c.env.DB), c.env.SESSION_SECRET, input, new Date()));
+}

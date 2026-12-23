@@ -24,9 +24,15 @@ A module is named after a domain or an activity (Billing), a table after things 
 - The shell is a `switch` on the decision's `kind` that returns in every case.
 - A rule that must hold while others write goes in the database: a constraint, or a conditional write that reports its outcome.
 
+## Access
+
+- Every route has a marker: `pub()` for anyone, `signedIn()` for any member, `owner()` for the workspace's owner. The guard refuses a route without one.
+- The workspace comes from the session (`c.get("member")`), never from the request.
+- A repository function that takes an id from outside takes `tenantId` too.
+
 ## Errors
 
-- A failure the business knows about is returned as `{ error: code }`. Bugs and outages are thrown.
+- A failure the business knows about is returned as `{ error: code }`, with `params` when the message needs a value. A use case names its errors with `ErrOf`. Bugs and outages are thrown.
 - Responses are built by `ErrUtil.json`. A new code needs a message in `server/i18n/en.ts`.
 - `pres.ts` maps codes to statuses with a `Record`, never a chain of `if`s.
 

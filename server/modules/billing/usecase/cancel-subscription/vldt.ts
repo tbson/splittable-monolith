@@ -11,5 +11,5 @@ const schema: z.ZodType<Input, { id: string }> = z.object({
 });
 
 export const cancelSubscriptionVldt = zValidator("param", schema, (result, c) => {
-    if (!result.success) return ErrUtil.json(c, ErrUtil.INVALID_INPUT, 400);
+    if (!result.success) return ErrUtil.json(c, { error: ErrUtil.INVALID_INPUT }, 400);
 });

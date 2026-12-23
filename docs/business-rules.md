@@ -29,4 +29,16 @@ Paths are inside `server/modules/`.
 
 | Rule | Must be true | Module | Enforced in | Status |
 |---|---|---|---|---|
-| Only an owner may cancel the subscription | When acting | Billing | `ownerOnly()` on the route in `billing/api/index.ts` | Sign-in isn't built, so nobody can call it yet |
+| Only an owner may cancel the subscription | When acting | Billing | `owner()` on the route in `billing/api/index.ts` | |
+
+## Only the right people get in
+
+| Rule | Must be true | Module | Enforced in | Status |
+|---|---|---|---|---|
+| A route is closed until it says who may call it | When acting | Identity | `identity/api/guard.ts` | |
+| Nobody reaches another workspace's data | When acting | All | The workspace comes from the session; every query on an id from outside takes `tenantId` | |
+| An unknown email answers like a wrong password | When acting | Identity | `identity/usecase/sign-in/logic.ts` | |
+| "Locked" is told only to someone with the right password | When acting | Identity | `identity/usecase/sign-in/logic.ts` | |
+| Five wrong passwords in a row, then a wait of 15 minutes | At every commit | Identity | `recordFailure` in `identity/internal/credential-repo.ts`; numbers in `identity/usecase/sign-in/index.ts` | After the wait, one more wrong password starts a new one |
+| A locked or removed person is out at once | When acting | Identity | `identity/api/guard.ts` reads the person on every request | |
+| A person has at most one primary workspace, the one that signing in opens | At every commit | Identity | The unique index `tenants_users_primary_key` | |

@@ -5,13 +5,14 @@ import {
     findSubscription,
     recordCancellation
 } from "#server/modules/billing/internal/subscription-repo.ts";
+import type { ErrOf } from "#server/utils/err-util.ts";
 import { decide } from "./logic.ts";
 import { present } from "./pres.ts";
 
 export type Input = { id: number };
 export type Result =
     | { refundCents: number }
-    | { error: "not_found" | "already_cancelled" | "unpaid_invoice" };
+    | ErrOf<"not_found" | "already_cancelled" | "unpaid_invoice">;
 
 export async function cancelSubscription(
     db: Db,
@@ -38,7 +39,7 @@ export async function cancelSubscription(
 export async function cancelSubscriptionHandler(
     c: Context<AppEnv, string, { out: { param: Input } }>
 ) {
-    const { tenantId } = c.get("member")!; // ownerOnly() ran first
+    const { tenantId } = c.get("member")!; // owner()
     const input = c.req.valid("param");
     return present(c, await cancelSubscription(openDb(c.env.DB), tenantId, input, new Date()));
 }

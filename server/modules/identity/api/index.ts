@@ -1,13 +1,15 @@
-import { createMiddleware } from "hono/factory";
+import { Hono } from "hono";
 import type { AppEnv } from "#server/env.ts";
-import { ErrUtil } from "#server/utils/err-util.ts";
+import { signInHandler } from "#server/modules/identity/usecase/sign-in/index.ts";
+import { signInVldt } from "#server/modules/identity/usecase/sign-in/vldt.ts";
+import { signOutHandler } from "#server/modules/identity/usecase/sign-out/index.ts";
+import { whoAmIHandler } from "#server/modules/identity/usecase/who-am-i/index.ts";
+import { pub, signedIn } from "./access.ts";
 
-// Lets the workspace's owner through, and refuses everyone else.
-export function ownerOnly() {
-    return createMiddleware<AppEnv>(async (c, next) => {
-        const member = c.get("member");
-        if (!member) return ErrUtil.json(c, ErrUtil.NOT_SIGNED_IN, 401);
-        if (member.role !== "OWNER") return ErrUtil.json(c, ErrUtil.OWNER_ONLY, 403);
-        await next();
-    });
-}
+export { owner, pub, signedIn } from "./access.ts";
+export { guard } from "./guard.ts";
+
+export const identityRouter = new Hono<AppEnv>()
+    .post("/sign-in", pub(), signInVldt, signInHandler)
+    .post("/sign-out", pub(), signOutHandler)
+    .get("/me", signedIn(), whoAmIHandler);

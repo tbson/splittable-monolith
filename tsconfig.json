@@ -12,5 +12,5 @@
         "verbatimModuleSyntax": true,
         "skipLibCheck": true
     },
-    "include": ["server", "*.config.ts", ".cloudflare/types"]
+    "include": ["server", "scripts","*.config.ts", ".cloudflare/types"]
 }

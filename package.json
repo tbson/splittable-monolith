@@ -11,7 +11,8 @@
 		"typecheck": "cf workers types && tsc",
 		"test": "vitest run",
 		"db:makemigrations": "drizzle-kit generate",
-		"db:migrate": "cf d1 migrations apply 00000000-0000-4000-8000-000000000001 --local --dir server/migrations"
+		"db:migrate": "cf d1 migrations apply 00000000-0000-4000-8000-000000000001 --local --dir server/migrations",
+		"db:seed": "node scripts/seed.ts"
 	},
 	"dependencies": {
 		"@hono/zod-validator": "0.9.2",

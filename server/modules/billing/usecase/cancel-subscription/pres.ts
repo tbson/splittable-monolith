@@ -12,6 +12,6 @@ const STATUS: Record<ErrorCode, 404 | 409> = {
 };
 
 export function present(c: Context, result: Result) {
-    if ("error" in result) return ErrUtil.json(c, result.error, STATUS[result.error]);
+    if ("error" in result) return ErrUtil.json(c, result, STATUS[result.error]);
     return c.json(result, 200);
 }
