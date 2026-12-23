@@ -78,7 +78,7 @@ test("a cancelled subscription brings one win-back email to the workspace's owne
     expect(await isAnnounced(subscriptionId)).toBe(false);
     expect(await deliver(event)).toEqual(["ack"]);
     expect(emails()).toMatchObject([{ to: [ownerEmail, "second-owner@example.test"] }]);
-    expect(await sendsOf(subscriptionId)).toMatchObject([{ sentAt: expect.any(Date) }]);
+    expect(await sendsOf(subscriptionId)).toMatchObject([{ tenantId, sentAt: expect.any(Date) }]);
     expect(await isAnnounced(subscriptionId)).toBe(true);
 });
 

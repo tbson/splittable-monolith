@@ -8,6 +8,7 @@ import {
     tenantsUsers,
     users
 } from "#server/modules/identity/schema/index.ts";
+import { campaigns } from "#server/modules/marketing/schema/index.ts";
 
 // Rows for the tests and for `bun run db:seed`. Nothing in the app uses this file.
 
@@ -31,8 +32,20 @@ export async function seedMember(db: Db, tenantId: number, email: string, role: 
         .get();
 }
 
+export async function seedCampaign(db: Db) {
+    await db
+        .insert(campaigns)
+        .values({
+            key: "winback",
+            subject: "Your subscription has ended",
+            body: "We're sorry to see you go. You are welcome back any time."
+        })
+        .onConflictDoNothing({ target: campaigns.key });
+}
+
 // A workspace with an owner, and a subscription 10 days into a period of 30 days that cost 30.00.
 export async function seedWorkspace(db: Db, name: string, ownerEmail: string) {
+    await seedCampaign(db);
     const tenant = await db.insert(tenants).values({ name }).returning().get();
     const owner = await seedMember(db, tenant.id, ownerEmail, "OWNER");
     const plan = await db

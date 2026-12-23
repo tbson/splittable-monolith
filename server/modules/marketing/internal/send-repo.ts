@@ -1,20 +1,30 @@
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import type { Db } from "#server/db/client.ts";
-import { campaignSends } from "#server/modules/marketing/schema/index.ts";
+import { campaignSends, campaigns } from "#server/modules/marketing/schema/index.ts";
 
-// The one row for this subscription's win-back email: a new one, or the one already there.
-export async function insertWinbackOnce(db: Db, subscriptionId: number) {
+export async function findCampaign(db: Db, key: string) {
+    return db
+        .select({ id: campaigns.id, subject: campaigns.subject, body: campaigns.body })
+        .from(campaigns)
+        .where(eq(campaigns.key, key))
+        .get();
+}
+
+type NewSend = { campaignId: number; tenantId: number; subscriptionId: number };
+
+// The one row for this subscription and campaign: a new one, or the one already there.
+export async function insertSendOnce(db: Db, send: NewSend) {
     await db
         .insert(campaignSends)
-        .values({ campaign: "winback", subscriptionId })
-        .onConflictDoNothing({ target: [campaignSends.subscriptionId, campaignSends.campaign] });
+        .values(send)
+        .onConflictDoNothing({ target: [campaignSends.subscriptionId, campaignSends.campaignId] });
     const row = await db
         .select({ id: campaignSends.id, sentAt: campaignSends.sentAt })
         .from(campaignSends)
         .where(
             and(
-                eq(campaignSends.subscriptionId, subscriptionId),
-                eq(campaignSends.campaign, "winback")
+                eq(campaignSends.subscriptionId, send.subscriptionId),
+                eq(campaignSends.campaignId, send.campaignId)
             )
         )
         .get();
@@ -23,4 +33,19 @@ export async function insertWinbackOnce(db: Db, subscriptionId: number) {
 
 export async function recordSent(db: Db, id: number, now: Date) {
     await db.update(campaignSends).set({ sentAt: now }).where(eq(campaignSends.id, id));
+}
+
+// A join is fine here: both tables are Marketing's.
+export async function findSends(db: Db, tenantId: number) {
+    return db
+        .select({
+            id: campaignSends.id,
+            subject: campaigns.subject,
+            createdAt: campaignSends.createdAt,
+            sentAt: campaignSends.sentAt
+        })
+        .from(campaignSends)
+        .innerJoin(campaigns, eq(campaigns.id, campaignSends.campaignId))
+        .where(eq(campaignSends.tenantId, tenantId))
+        .orderBy(desc(campaignSends.id));
 }

@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import type { AppEnv } from "#server/env.ts";
 import { billingRouter } from "#server/modules/billing/api/index.ts";
 import { guard, identityRouter, pub } from "#server/modules/identity/api/index.ts";
+import { marketingRouter } from "#server/modules/marketing/api/index.ts";
 import { membershipRouter } from "#server/modules/membership/api/index.ts";
 import { ErrUtil } from "#server/utils/err-util.ts";
 
@@ -12,7 +13,8 @@ export const app = new Hono<AppEnv>()
     .get("/api/health", pub(), (c) => c.json({ ok: true }))
     .route("/api/identity", identityRouter)
     .route("/api/subscriptions", billingRouter)
-    .route("/api/teams", membershipRouter);
+    .route("/api/teams", membershipRouter)
+    .route("/api/campaign-sends", marketingRouter);
 
 // What the web client knows about the server.
 export type AppType = typeof app;

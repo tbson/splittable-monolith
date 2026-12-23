@@ -8,6 +8,7 @@ export function Home({ isOwner }: { isOwner: boolean }) {
         <main>
             <Subscriptions isOwner={isOwner} />
             <Teams />
+            {isOwner && <CampaignSends />}
         </main>
     );
 }
@@ -75,5 +76,26 @@ function Members({ teamId }: { teamId: number }) {
                 <li key={member.userId}>{member.email}</li>
             ))}
         </ul>
+    );
+}
+
+// Sent after a cancellation, by an event. So a new one appears here a little later.
+function CampaignSends() {
+    const list = useQuery({
+        queryKey: ["campaign-sends"],
+        queryFn: () => parseResponse(api["campaign-sends"].$get())
+    });
+    return (
+        <section>
+            <h1>Emails from us</h1>
+            {list.isError && <p role="alert">{messageOf(list.error)}</p>}
+            {list.data?.sends.length === 0 && <p>No emails yet.</p>}
+            {list.data?.sends.map(({ id, subject, sentAt }) => (
+                <article key={id}>
+                    <h2>{subject}</h2>
+                    <p>{sentAt ? `Sent on ${new Date(sentAt).toLocaleDateString()}.` : "On its way."}</p>
+                </article>
+            ))}
+        </section>
     );
 }

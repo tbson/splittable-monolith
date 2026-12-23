@@ -45,7 +45,7 @@ curl $URL/api/teams -H "cookie: session=$SESSION" -H 'content-type: application/
 curl -X POST $URL/api/subscriptions/2/cancel -H "cookie: session=$SESSION" -H "origin: $URL"
 ```
 
-When the subscription is cancelled, the win-back email appears in the output of `bun run dev`. The demo sends no real email. A sweep runs every 5 minutes for events that were lost. To run it now:
+When the subscription is cancelled, the win-back email appears in the output of `bun run dev`, and the owner's page lists it after a reload. The demo sends no real email. A sweep runs every 5 minutes for events that were lost. To run it now:
 
 ```sh
 curl -X POST "$URL/cdn-cgi/local/explorer/api/local/scheduled?worker=splittable-monolith" \
@@ -65,6 +65,7 @@ curl -X POST "$URL/cdn-cgi/local/explorer/api/local/scheduled?worker=splittable-
 | One module reacting to another that doesn't know it | `server/app/events.ts` |
 | A row that is its own outbox, and the sweep that reads it | `server/modules/billing/usecase/announce-cancellations/index.ts` |
 | A listener that is safe to run twice | `server/modules/marketing/usecase/send-winback/index.ts` |
+| A join that is allowed, because one module owns both tables | `findSends` in `server/modules/marketing/internal/send-repo.ts` |
 | A page typed by the server's routes | `web/src/api.ts` |
 | Sign-in: four rules, whose order is a rule too | `server/modules/identity/usecase/sign-in/logic.ts` |
 | A lockout that parallel guesses can't pass | `recordFailure` in `server/modules/identity/internal/credential-repo.ts` |
@@ -99,7 +100,7 @@ This puts the app in your own Cloudflare account, for you to try. It has no sign
    bun run deploy
    ```
 
-4. Create the first workspace with you as its owner. This prints your password, once:
+4. Create the first workspace with you as its owner, and the win-back campaign. This prints your password, once:
 
    ```sh
    bunx cf d1 query $D1_ID --sql "$(node scripts/first-workspace.ts you@example.com)"
