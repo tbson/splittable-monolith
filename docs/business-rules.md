@@ -25,6 +25,15 @@ Paths are inside `server/modules/`.
 | A subscription is cancelled once, and refunded at most once | At every commit | Billing | `recordCancellation`; the unique index `payments_refund_key` | |
 | A refund is paid back through the payment provider | Eventually | Billing | None | It is recorded as `pending`. Paying it isn't built |
 
+## Try to win customers back
+
+| Rule | Must be true | Module | Enforced in | Status |
+|---|---|---|---|---|
+| A cancelled subscription brings a win-back email, right away | Eventually | Marketing, told by Billing | `marketing/usecase/send-winback/`, started by `server/app/events.ts`; `billing/usecase/announce-cancellations/` repeats what was missed | The demo writes the email to the log |
+| It goes to the workspace's owners who aren't locked | When acting | Marketing asks Identity | `findOwnerEmails` in `identity/internal/member-repo.ts` | |
+| One win-back email per cancellation | At every commit for the record | Marketing | The unique index `campaign_sends_subscription_id_campaign_key` | The email itself can repeat after a crash, or when two copies of the event run at once. It then has the same key, for the email service to drop |
+| People can refuse marketing emails | When acting | Marketing | None | Not built. A real product needs it before it sends the first one |
+
 ## The owner decides about money
 
 | Rule | Must be true | Module | Enforced in | Status |

@@ -1,5 +1,11 @@
+import type { SubscriptionCancelled } from "#server/modules/billing/api/events.ts";
+
+// Everything that travels through the queue. Another module's event is added with `|`.
+export type AppEvent = SubscriptionCancelled;
+
 export type Env = {
     DB: D1Database;
+    EVENTS: Queue<AppEvent>; // handled in server/app/events.ts
     SESSION_SECRET: string; // signs the session cookie
 };
 

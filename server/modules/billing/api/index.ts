@@ -4,11 +4,14 @@ import { cancelSubscriptionHandler } from "#server/modules/billing/usecase/cance
 import { cancelSubscriptionVldt } from "#server/modules/billing/usecase/cancel-subscription/vldt.ts";
 import { owner } from "#server/modules/identity/api/index.ts";
 
-// What other modules may ask Billing. Answers, not rows: nobody else works out what "active" means.
+// What others may ask Billing. Answers, not rows: nobody else works out what "active" means.
 export {
     findSeatLimit,
-    isSubscriptionActive
+    isSubscriptionActive,
+    recordCancellationAnnounced
 } from "#server/modules/billing/internal/subscription-repo.ts";
+
+export { announceCancellations } from "#server/modules/billing/usecase/announce-cancellations/index.ts";
 
 export const billingRouter = new Hono<AppEnv>().post(
     "/:id/cancel",

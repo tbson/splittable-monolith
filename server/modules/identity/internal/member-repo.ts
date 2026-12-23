@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import type { Db } from "#server/db/client.ts";
 import { tenants, tenantsUsers, users } from "#server/modules/identity/schema/index.ts";
 
@@ -44,6 +44,23 @@ export async function findEmails(db: Db, userIds: number[]): Promise<Map<number,
         .from(users)
         .where(sql`${users.id} in (select value from json_each(${JSON.stringify(userIds)}))`);
     return new Map(rows.map((row) => [row.id, row.email]));
+}
+
+// The people who decide for the workspace. A locked owner can't get in, so they aren't one of them.
+export async function findOwnerEmails(db: Db, tenantId: number): Promise<string[]> {
+    const rows = await db
+        .select({ email: users.email })
+        .from(tenantsUsers)
+        .innerJoin(users, eq(users.id, tenantsUsers.userId))
+        .where(
+            and(
+                eq(tenantsUsers.tenantId, tenantId),
+                eq(tenantsUsers.role, "OWNER"),
+                isNull(tenantsUsers.lockedAt)
+            )
+        )
+        .orderBy(asc(tenantsUsers.id));
+    return rows.map((row) => row.email);
 }
 
 export async function findProfile(db: Db, tenantId: number, memberId: number) {

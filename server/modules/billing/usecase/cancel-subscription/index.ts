@@ -1,6 +1,7 @@
 import type { Context } from "hono";
 import { type Db, openDb } from "#server/db/client.ts";
 import type { AppEnv } from "#server/env.ts";
+import type { SubscriptionCancelled } from "#server/modules/billing/api/events.ts";
 import {
     findSubscription,
     recordCancellation
@@ -41,5 +42,21 @@ export async function cancelSubscriptionHandler(
 ) {
     const { tenantId } = c.get("member")!; // owner()
     const input = c.req.valid("param");
-    return present(c, await cancelSubscription(openDb(c.env.DB), tenantId, input, new Date()));
+    const result = await cancelSubscription(openDb(c.env.DB), tenantId, input, new Date());
+    if (!("error" in result)) await announce(c.env.EVENTS, tenantId, input.id);
+    return present(c, result);
+}
+
+// Only makes things start sooner. The cancellation is already saved, so a queue that is down must
+// not fail the request: the sweep (announce-cancellations) finds what was missed.
+async function announce(
+    events: Queue<SubscriptionCancelled>,
+    tenantId: number,
+    subscriptionId: number
+) {
+    try {
+        await events.send({ type: "subscription.cancelled", tenantId, subscriptionId });
+    } catch (error) {
+        console.error("event not sent", error);
+    }
 }

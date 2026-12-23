@@ -24,6 +24,12 @@ A module is named after a domain or an activity (Billing), a table after things 
 - The shell is a `switch` on the decision's `kind` that returns in every case.
 - A rule that must hold while others write goes in the database: a constraint, or a conditional write that reports its outcome.
 
+## Events
+
+- A module that needs another to do something later announces a fact in the past (`subscription.cancelled`), typed in its own `api/events.ts`. It never learns who listens.
+- `server/app/events.ts` says who reacts. A listener is a use case in the reacting module, behind its `api/`.
+- A message may be lost or arrive twice. So the row that changed records whether it was announced, a sweep repeats what wasn't, and every listener is safe to repeat.
+
 ## Access
 
 - Every route has a marker: `pub()` for anyone, `signedIn()` for any member, `owner()` for the workspace's owner. The guard refuses a route without one.

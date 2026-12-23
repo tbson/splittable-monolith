@@ -44,6 +44,13 @@ curl $URL/api/teams/1/members -H "cookie: session=$SESSION" -H 'content-type: ap
   -d '{"email":"owner@acme.test"}'
 ```
 
+When the subscription is cancelled, the win-back email appears in the output of `bun run dev`. The demo sends no real email. A sweep runs every 5 minutes for events that were lost. To run it now:
+
+```sh
+curl -X POST "$URL/cdn-cgi/local/explorer/api/local/scheduled?worker=splittable-monolith" \
+  -H 'content-type: application/json' -d '{"cron":"*/5 * * * *"}'
+```
+
 ## Where to look
 
 | To see | Open |
@@ -54,6 +61,9 @@ curl $URL/api/teams/1/members -H "cookie: session=$SESSION" -H 'content-type: ap
 | The same request sent ten times at once | `server/modules/billing/api/router.test.ts` |
 | A limit that ten requests at once can't pass | `insertMember` in `server/modules/membership/internal/team-repo.ts` |
 | One module asking another | `server/modules/membership/usecase/add-member/index.ts` |
+| One module reacting to another that doesn't know it | `server/app/events.ts` |
+| A row that is its own outbox, and the sweep that reads it | `server/modules/billing/usecase/announce-cancellations/index.ts` |
+| A listener that is safe to run twice | `server/modules/marketing/usecase/send-winback/index.ts` |
 | Sign-in: four rules, whose order is a rule too | `server/modules/identity/usecase/sign-in/logic.ts` |
 | A lockout that parallel guesses can't pass | `recordFailure` in `server/modules/identity/internal/credential-repo.ts` |
 | A route that forgot to say who may call it, refused | `server/modules/identity/api/guard.ts` |

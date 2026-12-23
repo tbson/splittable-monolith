@@ -1,4 +1,4 @@
-import { and, eq, gt, notExists, sql } from "drizzle-orm";
+import { and, asc, eq, gt, isNull, lte, notExists, sql } from "drizzle-orm";
 import type { Db } from "#server/db/client.ts";
 import { invoices, payments, plans, subscriptions } from "#server/modules/billing/schema/index.ts";
 
@@ -96,4 +96,27 @@ export async function recordCancellation(
         .get();
     if (current?.status === "cancelled") return "already_cancelled";
     return "unpaid_invoice";
+}
+
+export async function findUnannouncedCancellations(db: Db, cancelledBefore: Date, limit: number) {
+    return db
+        .select({ tenantId: subscriptions.tenantId, subscriptionId: subscriptions.id })
+        .from(subscriptions)
+        .where(
+            and(
+                // Written out, not a parameter: otherwise SQLite can't use the partial index.
+                sql`${subscriptions.status} = 'cancelled'`,
+                isNull(subscriptions.cancellationAnnouncedAt),
+                lte(subscriptions.cancelledAt, cancelledBefore)
+            )
+        )
+        .orderBy(asc(subscriptions.cancelledAt))
+        .limit(limit);
+}
+
+export async function recordCancellationAnnounced(db: Db, id: number, now: Date) {
+    await db
+        .update(subscriptions)
+        .set({ cancellationAnnouncedAt: now })
+        .where(eq(subscriptions.id, id));
 }

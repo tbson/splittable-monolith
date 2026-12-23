@@ -1,0 +1,85 @@
+import { eq } from "drizzle-orm";
+import { expect, test, vi } from "vitest";
+import { openDb } from "#server/db/client.ts";
+import type { AppEvent } from "#server/env.ts";
+import { subscriptions } from "#server/modules/billing/schema/index.ts";
+import { cookieOf, send } from "#server/test/client.ts";
+import { startTestD1 } from "#server/test/db.ts";
+import { fakeQueue } from "#server/test/queue.ts";
+import { seedWorkspace } from "#server/test/seed.ts";
+import { announceCancellations, recordCancellationAnnounced } from "./index.ts";
+
+const MINUTE = 60_000;
+const d1 = await startTestD1();
+const db = openDb(d1);
+
+let workspaces = 0;
+async function newWorkspace() {
+    workspaces += 1;
+    return seedWorkspace(db, `Workspace ${workspaces}`, `owner${workspaces}@example.test`);
+}
+
+async function newCancellation(cancelledAt: Date) {
+    const { tenantId, subscriptionId } = await newWorkspace();
+    await db
+        .update(subscriptions)
+        .set({ status: "cancelled", cancelledAt })
+        .where(eq(subscriptions.id, subscriptionId));
+    return { tenantId, subscriptionId };
+}
+
+async function sweep(now: Date) {
+    const { queue, sent } = fakeQueue();
+    await announceCancellations(db, queue, now);
+    return sent;
+}
+
+test("the sweep announces what nobody finished, oldest first, until it is recorded", async () => {
+    const now = new Date();
+    await newWorkspace(); // still active
+    const newer = await newCancellation(new Date(now.getTime() - 5 * MINUTE));
+    const older = await newCancellation(new Date(now.getTime() - 10 * MINUTE));
+    await newCancellation(now); // its first message is still on its way
+
+    const type = "subscription.cancelled";
+    expect(await sweep(now)).toEqual([{ type, ...older }, { type, ...newer }]);
+    // Sending isn't enough: a message can fail for good.
+    expect(await sweep(now)).toHaveLength(2);
+
+    await recordCancellationAnnounced(db, older.subscriptionId, now);
+    expect(await sweep(now)).toEqual([{ type, ...newer }]);
+    await recordCancellationAnnounced(db, newer.subscriptionId, now);
+    expect(await sweep(now)).toEqual([]);
+});
+
+test("a queue that is down doesn't fail the cancellation, and the sweep makes up for it", async () => {
+    const { owner, tenantId, subscriptionId } = await newWorkspace();
+    const errorLog = vi.spyOn(console, "error").mockImplementation(() => {});
+    const down = {
+        send: async () => {
+            throw new Error("the queue is down");
+        }
+    } as unknown as Queue<AppEvent>;
+    const res = await send(d1, "POST", `/api/subscriptions/${subscriptionId}/cancel`, {
+        cookie: await cookieOf(owner),
+        env: { EVENTS: down }
+    });
+    expect(res.status).toBe(200);
+    expect(errorLog).toHaveBeenCalledOnce();
+    const later = new Date(Date.now() + 2 * MINUTE);
+    expect(await sweep(later)).toContainEqual({
+        type: "subscription.cancelled",
+        tenantId,
+        subscriptionId
+    });
+});
+
+test("a refused cancellation announces nothing", async () => {
+    const { owner, subscriptionId } = await newWorkspace();
+    const cookie = await cookieOf(owner);
+    const { queue, sent } = fakeQueue();
+    const path = `/api/subscriptions/${subscriptionId}/cancel`;
+    await send(d1, "POST", path, { cookie, env: { EVENTS: queue } });
+    expect((await send(d1, "POST", path, { cookie, env: { EVENTS: queue } })).status).toBe(409);
+    expect(sent).toHaveLength(1);
+});
