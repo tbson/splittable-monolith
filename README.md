@@ -71,6 +71,7 @@ curl -X POST "$URL/cdn-cgi/local/explorer/api/local/scheduled?worker=splittable-
 | A lockout that parallel guesses can't pass | `recordFailure` in `server/modules/identity/internal/credential-repo.ts` |
 | A route that forgot to say who may call it, refused | `server/modules/identity/api/guard.ts` |
 | The architecture as a test that can fail | `server/boundaries.test.ts` |
+| Which module depends on which, as a graph (`bun run graph`) | `scripts/module-graph.ts` |
 | Every business rule, and where it is enforced | `docs/business-rules.md` |
 | The instructions an AI agent gets | `CLAUDE.md` |
 

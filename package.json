@@ -10,6 +10,7 @@
 		"dev": "cf dev",
 		"typecheck": "cf workers types && tsc && tsc -p web",
 		"test": "vitest run",
+		"graph": "node scripts/module-graph.ts",
 		"build": "vite build",
 		"deploy": "cf deploy --secrets-file .prod.vars",
 		"db:makemigrations": "drizzle-kit generate",

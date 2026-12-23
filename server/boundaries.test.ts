@@ -1,6 +1,14 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { basename, dirname, join } from "node:path/posix";
+import { basename, join } from "node:path/posix";
 import { expect, test } from "vitest";
+import {
+    type Files,
+    importsOf,
+    type Place,
+    placeOf,
+    readFolder,
+    targetOf,
+    withoutComments
+} from "#server/test/imports.ts";
 
 // The architecture, as rules that can fail. CLAUDE.md explains them; this file enforces them.
 //
@@ -10,54 +18,10 @@ import { expect, test } from "vitest";
 //   usecase/    one folder per use case. Never imports another use case, a table or drizzle.
 //   api/        the module's door: the only folder that others may import.
 
-type Files = Map<string, string>; // path under server/ → source
-type Import = { spec: string; typeOnly: boolean };
-type Place = { module: string; layer: string; unit: string };
-
 const LAYERS = ["schema", "core", "internal", "usecase", "api"];
 
 function readServer(): Files {
     return readFolder(import.meta.dirname);
-}
-
-function readFolder(folder: string): Files {
-    const files: Files = new Map();
-    for (const path of readdirSync(folder, { recursive: true, encoding: "utf8" })) {
-        // This file holds broken imports on purpose.
-        if (!/\.tsx?$/.test(path) || path === basename(import.meta.filename)) continue;
-        files.set(path, readFileSync(join(folder, path), "utf8"));
-    }
-    return files;
-}
-
-function withoutComments(source: string) {
-    return source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
-}
-
-// Every form: `import x from "a"`, `export * from "a"`, `import "a"` and `import("a")`.
-function importsOf(source: string): Import[] {
-    const code = withoutComments(source);
-    const found: Import[] = [];
-    for (const m of code.matchAll(/\b(?:import|export)\s+(type\s)?[^"';]*?\bfrom\s*["']([^"']+)["']/g)) {
-        found.push({ spec: m[2]!, typeOnly: m[1] !== undefined });
-    }
-    for (const m of code.matchAll(/\bimport\s*\(?\s*["']([^"']+)["']/g)) {
-        found.push({ spec: m[1]!, typeOnly: false });
-    }
-    return found;
-}
-
-// The imported file's path under server/, or null for a package.
-function targetOf(path: string, spec: string) {
-    if (spec.startsWith("#server/")) return spec.slice("#server/".length);
-    if (spec.startsWith(".")) return join(dirname(path), spec);
-    return null;
-}
-
-function placeOf(path: string | null): Place | null {
-    const [top, module, layer, unit] = path?.split("/") ?? [];
-    if (top !== "modules" || !module || !layer) return null;
-    return { module, layer, unit: unit ?? "" };
 }
 
 function mayImport(from: Place | null, to: Place) {
