@@ -14,6 +14,9 @@ export const app = new Hono<AppEnv>()
     .route("/api/subscriptions", billingRouter)
     .route("/api/teams", membershipRouter);
 
+// What the web client knows about the server.
+export type AppType = typeof app;
+
 app.notFound((c) => ErrUtil.json(c, { error: ErrUtil.NOT_FOUND }, 404));
 
 // Only bugs and outages get here. A failure the business knows about is returned, not thrown.

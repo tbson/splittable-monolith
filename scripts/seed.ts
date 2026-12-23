@@ -3,6 +3,8 @@
 import { convertV4MiniflareOptions, Miniflare } from "miniflare";
 import { openDb } from "#server/db/client.ts";
 import { users } from "#server/modules/identity/schema/index.ts";
+import { addMember } from "#server/modules/membership/usecase/add-member/index.ts";
+import { createTeam } from "#server/modules/membership/usecase/create-team/index.ts";
 import { PASSWORD, seedMember, seedWorkspace } from "#server/test/seed.ts";
 
 const miniflare = new Miniflare(
@@ -22,6 +24,11 @@ try {
     } else {
         const acme = await seedWorkspace(db, "Acme", "owner@acme.test");
         await seedMember(db, acme.tenantId, "user@acme.test", "USER");
+        const { tenantId, subscriptionId } = acme;
+        const now = new Date();
+        const team = await createTeam(db, tenantId, { name: "Design", subscriptionId }, now);
+        if ("error" in team) throw new Error(team.error);
+        await addMember(db, tenantId, { id: team.id, email: "owner@acme.test" }, now);
         const globex = await seedWorkspace(db, "Globex", "owner@globex.test");
         console.log(`Acme:   owner@acme.test, user@acme.test (subscription ${acme.subscriptionId})`);
         console.log(`Globex: owner@globex.test (subscription ${globex.subscriptionId})`);

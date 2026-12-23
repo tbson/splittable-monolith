@@ -10,6 +10,19 @@ export async function findTeam(db: Db, tenantId: number, id: number) {
         .get();
 }
 
+export async function findTeams(db: Db, tenantId: number) {
+    return db
+        .select({
+            id: teams.id,
+            name: teams.name,
+            memberCount: teams.memberCount,
+            memberLimit: teams.memberLimit
+        })
+        .from(teams)
+        .where(eq(teams.tenantId, tenantId))
+        .orderBy(asc(teams.id));
+}
+
 type NewTeam = { tenantId: number; subscriptionId: number; name: string; memberLimit: number };
 
 // The unique index decides whether the subscription is free, so two requests can't both take it.

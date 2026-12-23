@@ -17,11 +17,15 @@ type Place = { module: string; layer: string; unit: string };
 const LAYERS = ["schema", "core", "internal", "usecase", "api"];
 
 function readServer(): Files {
+    return readFolder(import.meta.dirname);
+}
+
+function readFolder(folder: string): Files {
     const files: Files = new Map();
-    for (const path of readdirSync(import.meta.dirname, { recursive: true, encoding: "utf8" })) {
+    for (const path of readdirSync(folder, { recursive: true, encoding: "utf8" })) {
         // This file holds broken imports on purpose.
-        if (!path.endsWith(".ts") || path === basename(import.meta.filename)) continue;
-        files.set(path, readFileSync(join(import.meta.dirname, path), "utf8"));
+        if (!/\.tsx?$/.test(path) || path === basename(import.meta.filename)) continue;
+        files.set(path, readFileSync(join(folder, path), "utf8"));
     }
     return files;
 }
@@ -152,6 +156,17 @@ test("the code keeps the module boundaries", () => {
 
 test("no module depends on itself through others", () => {
     expect(modulesInCycles(readServer())).toEqual([]);
+});
+
+test("the web client takes only types from the server", () => {
+    const files = readFolder(join(import.meta.dirname, "../web/src"));
+    expect(files.size).toBeGreaterThan(3);
+    const taken = [...files].flatMap(([path, source]) =>
+        importsOf(source)
+            .filter(({ spec, typeOnly }) => spec.startsWith("#server/") && !typeOnly)
+            .map(({ spec }) => `${path}: ${spec}`)
+    );
+    expect(taken).toEqual([]);
 });
 
 // A rule that can't fail is only a comment. Each one is broken here on purpose.

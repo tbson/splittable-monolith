@@ -42,6 +42,12 @@ A module is named after a domain or an activity (Billing), a table after things 
 - Responses are built by `ErrUtil.json`. A new code needs a message in `server/i18n/en.ts`.
 - `pres.ts` maps codes to statuses with a `Record`, never a chain of `if`s.
 
+## Web client
+
+- `web/src/` is React, built by Vite and served by the same Worker. It takes only types from the server (`AppType`), which the boundary test checks.
+- It calls the API through `api` in `web/src/api.ts`. It branches on an error's code (`codeOf`) and shows its message (`messageOf`), never its own wording.
+- It holds no business rules. Hiding a button is a courtesy: the server refuses anyway.
+
 ## Business rules
 
 Read `docs/business-rules.md` before you add or change a rule, and update it in the same commit. Never invent a rule: ask.
@@ -59,4 +65,4 @@ Change only the tables in `schema/`. A person generates the migration (`bun run 
 
 ## Check your work
 
-`bun run typecheck` and `bun run test`.
+`bun run typecheck`, `bun run test` and `bun run build`.

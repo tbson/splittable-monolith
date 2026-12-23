@@ -103,3 +103,16 @@ test("an id that isn't a number is refused before the use case", async () => {
     expect(res.status).toBe(400);
     expect(await res.json()).toMatchObject({ error: "invalid_input" });
 });
+
+test("everyone in the workspace sees its subscription, and nobody else's", async () => {
+    await newWorkspace();
+    const { tenantId, subscriptionId } = await newWorkspace();
+    const user = await seedMember(db, tenantId, "reader@example.test", "USER");
+    const res = await send(d1, "GET", "/api/subscriptions", { cookie: await cookieOf(user) });
+    expect(res.status).toBe(200);
+    const { subscriptions: list } = (await res.json()) as { subscriptions: object[] };
+    expect(list).toMatchObject([
+        { id: subscriptionId, plan: "Small", seatLimit: 5, status: "active" }
+    ]);
+    expect((await send(d1, "GET", "/api/subscriptions")).status).toBe(401);
+});

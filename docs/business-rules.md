@@ -38,7 +38,8 @@ Paths are inside `server/modules/`.
 
 | Rule | Must be true | Module | Enforced in | Status |
 |---|---|---|---|---|
-| Only an owner may cancel the subscription | When acting | Billing | `owner()` on the route in `billing/api/index.ts` | |
+| Only an owner may cancel the subscription | When acting | Billing | `owner()` on the route in `billing/api/index.ts` | The page hides the button from everyone else, only as a courtesy |
+| Anyone in the workspace may see its subscription | When acting | Billing | `signedIn()` on the route in `billing/api/index.ts` | |
 
 ## The small plan is for small teams
 
@@ -61,7 +62,7 @@ Paths are inside `server/modules/`.
 | Rule | Must be true | Module | Enforced in | Status |
 |---|---|---|---|---|
 | Only people of the workspace can join its teams | When acting | Membership asks Identity | `membership/usecase/add-member/index.ts` | Invitations aren't built |
-| Any member of the workspace may create a team and see who is in one; only an owner adds people | When acting | Membership | The markers in `membership/api/index.ts` | |
+| Any member of the workspace may create a team, and see the teams and who is in them; only an owner adds people | When acting | Membership | The markers in `membership/api/index.ts` | |
 
 ## Only the right people get in
 

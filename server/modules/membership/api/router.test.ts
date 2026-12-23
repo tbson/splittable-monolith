@@ -204,3 +204,15 @@ test("only an owner may add people", async () => {
     expect((await addMemberAs(user, teamId, other.email)).status).toBe(403);
     expect(await countMembers(teamId)).toBe(0);
 });
+
+test("everyone in the workspace sees its teams, and nobody else's", async () => {
+    await newTeam(1);
+    const { teamId, newPerson } = await newTeam(2);
+    const cookie = await cookieOf(await newPerson());
+    const res = await send(d1, "GET", "/api/teams", { cookie });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+        teams: [{ id: teamId, name: "Design", memberCount: 2, memberLimit: 5 }]
+    });
+    expect((await send(d1, "GET", "/api/teams")).status).toBe(401);
+});

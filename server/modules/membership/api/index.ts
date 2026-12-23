@@ -10,8 +10,10 @@ import { createTeamHandler } from "#server/modules/membership/usecase/create-tea
 import { createTeamVldt } from "#server/modules/membership/usecase/create-team/vldt.ts";
 import { listMembersHandler } from "#server/modules/membership/usecase/list-members/index.ts";
 import { listMembersVldt } from "#server/modules/membership/usecase/list-members/vldt.ts";
+import { listTeamsHandler } from "#server/modules/membership/usecase/list-teams/index.ts";
 
 export const membershipRouter = new Hono<AppEnv>()
+    .get("/", signedIn(), listTeamsHandler)
     .post("/", signedIn(), createTeamVldt, createTeamHandler)
     .get("/:id/members", signedIn(), listMembersVldt, listMembersHandler)
     .post("/:id/members", owner(), addMemberParamsVldt, addMemberVldt, addMemberHandler);

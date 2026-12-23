@@ -17,7 +17,13 @@ bun run test
 bun run dev
 ```
 
-There is no web page yet. Sign in and look around with `curl`, using the port that `bun run dev` prints:
+Open the address that `bun run dev` prints, and sign in as `owner@acme.test` with the password `demo-password`. `user@acme.test` sees the same workspace without the cancel button, and `owner@globex.test` sees another workspace.
+
+Use Chrome or Firefox. The session cookie is for HTTPS only, and Safari may refuse it on a local address.
+
+### Without the page
+
+The page shows only part of the API. The rest answers to `curl`:
 
 ```sh
 URL=http://localhost:5173
@@ -26,22 +32,17 @@ curl -i $URL/api/identity/sign-in -H 'content-type: application/json' \
 
 # Copy the value of the session cookie from the answer.
 SESSION=...
-curl $URL/api/identity/me -H "cookie: session=$SESSION"
 
-# Acme's own subscription is 1. Subscription 2 is Globex's, and for Acme it doesn't exist.
-curl -X POST $URL/api/subscriptions/2/cancel -H "cookie: session=$SESSION" -H "origin: $URL"
-
-# Start a team on Acme's subscription, add someone, and see who is in it.
-curl $URL/api/teams -H "cookie: session=$SESSION" -H 'content-type: application/json' \
-  -d '{"name":"Design","subscriptionId":1}'
+# Add someone to Acme's team.
 curl $URL/api/teams/1/members -H "cookie: session=$SESSION" -H 'content-type: application/json' \
   -d '{"email":"user@acme.test"}'
-curl $URL/api/teams/1/members -H "cookie: session=$SESSION"
 
-# Cancel, then try to add someone else: a team only grows while it pays.
-curl -X POST $URL/api/subscriptions/1/cancel -H "cookie: session=$SESSION" -H "origin: $URL"
-curl $URL/api/teams/1/members -H "cookie: session=$SESSION" -H 'content-type: application/json' \
-  -d '{"email":"owner@acme.test"}'
+# A subscription pays for one team, so a second team is refused.
+curl $URL/api/teams -H "cookie: session=$SESSION" -H 'content-type: application/json' \
+  -d '{"name":"Sales","subscriptionId":1}'
+
+# Subscription 2 is Globex's. For Acme it doesn't exist.
+curl -X POST $URL/api/subscriptions/2/cancel -H "cookie: session=$SESSION" -H "origin: $URL"
 ```
 
 When the subscription is cancelled, the win-back email appears in the output of `bun run dev`. The demo sends no real email. A sweep runs every 5 minutes for events that were lost. To run it now:
@@ -64,12 +65,47 @@ curl -X POST "$URL/cdn-cgi/local/explorer/api/local/scheduled?worker=splittable-
 | One module reacting to another that doesn't know it | `server/app/events.ts` |
 | A row that is its own outbox, and the sweep that reads it | `server/modules/billing/usecase/announce-cancellations/index.ts` |
 | A listener that is safe to run twice | `server/modules/marketing/usecase/send-winback/index.ts` |
+| A page typed by the server's routes | `web/src/api.ts` |
 | Sign-in: four rules, whose order is a rule too | `server/modules/identity/usecase/sign-in/logic.ts` |
 | A lockout that parallel guesses can't pass | `recordFailure` in `server/modules/identity/internal/credential-repo.ts` |
 | A route that forgot to say who may call it, refused | `server/modules/identity/api/guard.ts` |
 | The architecture as a test that can fail | `server/boundaries.test.ts` |
 | Every business rule, and where it is enforced | `docs/business-rules.md` |
 | The instructions an AI agent gets | `CLAUDE.md` |
+
+## Deploy it
+
+This puts the app in your own Cloudflare account, for you to try. It has no sign-up and no password reset.
+
+1. Sign in to Cloudflare, then create the database and the queue:
+
+   ```sh
+   bunx cf auth login
+   bunx cf d1 create --name splittable-monolith
+   bunx cf queues create --queue-name splittable-monolith-events
+   ```
+
+2. Put the new database's id in `REMOTE_D1_ID` in `cloudflare.config.ts`, and create its tables:
+
+   ```sh
+   D1_ID=...
+   bunx cf d1 migrations apply $D1_ID --dir server/migrations
+   ```
+
+3. Give the app its own secret, in a file that git ignores, and deploy:
+
+   ```sh
+   echo "SESSION_SECRET=$(openssl rand -hex 32)" > .prod.vars
+   bun run deploy
+   ```
+
+4. Create the first workspace with you as its owner. This prints your password, once:
+
+   ```sh
+   bunx cf d1 query $D1_ID --sql "$(node scripts/first-workspace.ts you@example.com)"
+   ```
+
+Never run `db:seed` for a deployed app: everybody knows its password.
 
 ## Licence
 

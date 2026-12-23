@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, isNull, lte, notExists, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, isNull, lte, notExists, sql } from "drizzle-orm";
 import type { Db } from "#server/db/client.ts";
 import { invoices, payments, plans, subscriptions } from "#server/modules/billing/schema/index.ts";
 
@@ -14,6 +14,21 @@ export async function findSubscription(db: Db, tenantId: number, id: number) {
         .from(subscriptions)
         .where(and(eq(subscriptions.id, id), eq(subscriptions.tenantId, tenantId)))
         .get();
+}
+
+export async function findSubscriptions(db: Db, tenantId: number) {
+    return db
+        .select({
+            id: subscriptions.id,
+            plan: plans.name,
+            seatLimit: plans.seatLimit,
+            status: subscriptions.status,
+            endsAt: subscriptions.endsAt
+        })
+        .from(subscriptions)
+        .innerJoin(plans, eq(plans.id, subscriptions.planId))
+        .where(eq(subscriptions.tenantId, tenantId))
+        .orderBy(desc(subscriptions.id));
 }
 
 // How many seats the subscription pays for. Undefined: this workspace has no such subscription.
