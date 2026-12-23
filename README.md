@@ -4,6 +4,10 @@ Companion code for the book *The Splittable Monolith*: a modular monolith with a
 
 The product is a team workspace sold by subscription. It is small on purpose: it holds what the book explains, and nothing else.
 
+## This branch: Marketing leaves
+
+On `split-marketing`, Marketing also runs as a Worker of its own (`marketing/`), with its own database. Both Workers run the same `server/modules/marketing/`. `MARKETING_TENANTS` in `cloudflare.config.ts` says which workspaces the new one acts for: `""` for none, `"2"` for Globex, `"all"`. The cutover, and the two emails that it would get wrong, are in `server/app/marketing.test.ts`. The last step, removing the old side, isn't done, so turning the flag back still works.
+
 ## Run it
 
 You need [Bun](https://bun.sh) and Node 22 or newer. No Cloudflare account.
@@ -12,6 +16,7 @@ You need [Bun](https://bun.sh) and Node 22 or newer. No Cloudflare account.
 bun install
 cp .dev.vars.example .dev.vars   # the local secret that signs sessions
 bun run db:migrate               # creates the local database
+bun run db:migrate:marketing     # and the one of the new Worker
 bun run db:seed                  # two workspaces and three people
 bun run test
 bun run dev
