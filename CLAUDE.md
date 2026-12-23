@@ -1,0 +1,50 @@
+# The Splittable Monolith: companion code
+
+The code of a book. A reader must be able to follow every file, so keep it small and build only what a chapter needs.
+
+## Module layout
+
+`server/modules/<name>/` has up to five folders. `server/boundaries.test.ts` enforces the imports.
+
+- `schema/`: Drizzle tables. May import another module's `schema/`, only to declare a foreign key.
+- `core/`: Pure rules that several use cases of the module share.
+- `internal/`: Queries. The only place that queries.
+- `usecase/<name>/`: `index.ts` (the shell and its handler, and the types it takes and returns), `vldt.ts` (the shape of the input), `pres.ts` (the result as a response), and `logic.ts` when there are rules. Never imports another use case.
+- `api/`: The door. The only folder that other modules and `server/app/` may import.
+
+`server/app/` is where modules meet. Modules never import it. Modules never form a cycle.
+
+A module is named after a domain or an activity (Billing), a table after things you can count (`invoices`).
+
+## Use cases
+
+- Load the facts, decide, carry out the decision.
+- `logic.ts` exports `decide(facts): Decision`. It is pure: no waiting, no clock, no database. The time is a fact, so the shell passes `now`.
+- No rules, no `logic.ts`.
+- The shell is a `switch` on the decision's `kind` that returns in every case.
+- A rule that must hold while others write goes in the database: a constraint, or a conditional write that reports its outcome.
+
+## Errors
+
+- A failure the business knows about is returned as `{ error: code }`. Bugs and outages are thrown.
+- Responses are built by `ErrUtil.json`. A new code needs a message in `server/i18n/en.ts`.
+- `pres.ts` maps codes to statuses with a `Record`, never a chain of `if`s.
+
+## Business rules
+
+Read `docs/business-rules.md` before you add or change a rule, and update it in the same commit. Never invent a rule: ask.
+
+## Database changes
+
+Change only the tables in `schema/`. A person generates the migration (`bun run db:makemigrations --name <name>`), reads the SQL and applies it (`bun run db:migrate`). Never write or edit `server/migrations/`.
+
+## Style
+
+- `#server/...` for another folder, `./` for the same folder, never `../`.
+- A function that writes has a verb that says so (`recordCancellation`).
+- An outcome with more than one meaning is a union of names, not a boolean.
+- Tests run on the real D1 engine (`server/test/db.ts`). A rule held by the database gets a test with requests in parallel.
+
+## Check your work
+
+`bun run typecheck` and `bun run test`.

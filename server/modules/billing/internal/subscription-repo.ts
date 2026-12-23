@@ -1,0 +1,71 @@
+import { and, eq, notExists, sql } from "drizzle-orm";
+import type { Db } from "#server/db/client.ts";
+import { invoices, payments, subscriptions } from "#server/modules/billing/schema/index.ts";
+
+export async function findSubscription(db: Db, tenantId: number, id: number) {
+    return db
+        .select({
+            id: subscriptions.id,
+            status: subscriptions.status,
+            startsAt: subscriptions.startsAt,
+            endsAt: subscriptions.endsAt,
+            paidCents: subscriptions.paidCents
+        })
+        .from(subscriptions)
+        .where(and(eq(subscriptions.id, id), eq(subscriptions.tenantId, tenantId)))
+        .get();
+}
+
+export type CancellationOutcome = "recorded" | "already_cancelled" | "unpaid_invoice";
+
+// Cancels the subscription and records the refund that is still to be paid: both or neither.
+// The write checks the rules again, because the facts may have changed since they were loaded.
+export async function recordCancellation(
+    db: Db,
+    id: number,
+    refundCents: number,
+    now: Date
+): Promise<CancellationOutcome> {
+    const unpaid = db
+        .select({ id: invoices.id })
+        .from(invoices)
+        .where(and(eq(invoices.subscriptionId, id), eq(invoices.status, "unpaid")));
+    const cancellable = and(
+        eq(subscriptions.id, id),
+        eq(subscriptions.status, "active"),
+        notExists(unpaid)
+    );
+
+    // The refund goes first: after the update, the subscription is no longer cancellable.
+    const [, cancelled] = await db.batch([
+        db.insert(payments).select(
+            db
+                .select({
+                    id: sql<number>`null`.as("id"),
+                    subscriptionId: subscriptions.id,
+                    kind: sql<"refund">`'refund'`.as("kind"),
+                    amountCents: sql<number>`${refundCents}`.as("amount_cents"),
+                    status: sql<"pending">`'pending'`.as("status"),
+                    providerRef: sql<null>`null`.as("provider_ref"),
+                    createdAt: sql<Date>`${now.getTime()}`.as("created_at")
+                })
+                .from(subscriptions)
+                .where(and(cancellable, sql`${refundCents} > 0`))
+        ),
+        db
+            .update(subscriptions)
+            .set({ status: "cancelled", cancelledAt: now })
+            .where(cancellable)
+            .returning({ id: subscriptions.id })
+    ]);
+    if (cancelled.length > 0) return "recorded";
+
+    // Refused. Find out why, for the message only: the refusal itself already happened.
+    const current = await db
+        .select({ status: subscriptions.status })
+        .from(subscriptions)
+        .where(eq(subscriptions.id, id))
+        .get();
+    if (current?.status === "cancelled") return "already_cancelled";
+    return "unpaid_invoice";
+}

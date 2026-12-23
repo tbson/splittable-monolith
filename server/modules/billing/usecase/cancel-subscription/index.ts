@@ -1,0 +1,44 @@
+import type { Context } from "hono";
+import { type Db, openDb } from "#server/db/client.ts";
+import type { AppEnv } from "#server/env.ts";
+import {
+    findSubscription,
+    recordCancellation
+} from "#server/modules/billing/internal/subscription-repo.ts";
+import { decide } from "./logic.ts";
+import { present } from "./pres.ts";
+
+export type Input = { id: number };
+export type Result =
+    | { refundCents: number }
+    | { error: "not_found" | "already_cancelled" | "unpaid_invoice" };
+
+export async function cancelSubscription(
+    db: Db,
+    tenantId: number,
+    { id }: Input,
+    now: Date
+): Promise<Result> {
+    const subscription = await findSubscription(db, tenantId, id);
+    if (!subscription) return { error: "not_found" };
+
+    const decision = decide({ subscription, now });
+
+    switch (decision.kind) {
+        case "refused":
+            return { error: decision.error };
+        case "cancel": {
+            const outcome = await recordCancellation(db, id, decision.refundCents, now);
+            if (outcome !== "recorded") return { error: outcome };
+            return { refundCents: decision.refundCents };
+        }
+    }
+}
+
+export async function cancelSubscriptionHandler(
+    c: Context<AppEnv, string, { out: { param: Input } }>
+) {
+    const { tenantId } = c.get("member")!; // ownerOnly() ran first
+    const input = c.req.valid("param");
+    return present(c, await cancelSubscription(openDb(c.env.DB), tenantId, input, new Date()));
+}
