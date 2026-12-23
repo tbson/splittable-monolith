@@ -30,7 +30,18 @@ curl $URL/api/identity/me -H "cookie: session=$SESSION"
 
 # Acme's own subscription is 1. Subscription 2 is Globex's, and for Acme it doesn't exist.
 curl -X POST $URL/api/subscriptions/2/cancel -H "cookie: session=$SESSION" -H "origin: $URL"
+
+# Start a team on Acme's subscription, add someone, and see who is in it.
+curl $URL/api/teams -H "cookie: session=$SESSION" -H 'content-type: application/json' \
+  -d '{"name":"Design","subscriptionId":1}'
+curl $URL/api/teams/1/members -H "cookie: session=$SESSION" -H 'content-type: application/json' \
+  -d '{"email":"user@acme.test"}'
+curl $URL/api/teams/1/members -H "cookie: session=$SESSION"
+
+# Cancel, then try to add someone else: a team only grows while it pays.
 curl -X POST $URL/api/subscriptions/1/cancel -H "cookie: session=$SESSION" -H "origin: $URL"
+curl $URL/api/teams/1/members -H "cookie: session=$SESSION" -H 'content-type: application/json' \
+  -d '{"email":"owner@acme.test"}'
 ```
 
 ## Where to look
@@ -41,6 +52,8 @@ curl -X POST $URL/api/subscriptions/1/cancel -H "cookie: session=$SESSION" -H "o
 | The shell that carries it out | `server/modules/billing/usecase/cancel-subscription/index.ts` |
 | A rule that only the database can hold | `recordCancellation` in `server/modules/billing/internal/subscription-repo.ts` |
 | The same request sent ten times at once | `server/modules/billing/api/router.test.ts` |
+| A limit that ten requests at once can't pass | `insertMember` in `server/modules/membership/internal/team-repo.ts` |
+| One module asking another | `server/modules/membership/usecase/add-member/index.ts` |
 | Sign-in: four rules, whose order is a rule too | `server/modules/identity/usecase/sign-in/logic.ts` |
 | A lockout that parallel guesses can't pass | `recordFailure` in `server/modules/identity/internal/credential-repo.ts` |
 | A route that forgot to say who may call it, refused | `server/modules/identity/api/guard.ts` |

@@ -15,5 +15,13 @@ export const en: Messages = {
     no_workspace: "Your account has no workspace yet.",
     locked: "Your access to this workspace is locked. Contact its owner.",
     already_cancelled: "This subscription is already cancelled.",
-    unpaid_invoice: "Pay the open invoice first, then cancel the subscription."
+    unpaid_invoice: "Pay the open invoice first, then cancel the subscription.",
+    subscription_lapsed: "This team's subscription has ended. Renew it to add people.",
+    subscription_in_use: "This subscription already pays for another team.",
+    not_in_workspace: "Nobody in this workspace has that email.",
+    already_member: "This person is already in the team.",
+    team_full: ({ limit }) => {
+        const unit = limit === 1 ? "member" : "members";
+        return `This team already has ${limit} ${unit}.`;
+    }
 };

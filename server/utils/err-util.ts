@@ -17,6 +17,11 @@ export class ErrUtil {
     static readonly LOCKED = "locked";
     static readonly ALREADY_CANCELLED = "already_cancelled";
     static readonly UNPAID_INVOICE = "unpaid_invoice";
+    static readonly SUBSCRIPTION_LAPSED = "subscription_lapsed";
+    static readonly SUBSCRIPTION_IN_USE = "subscription_in_use";
+    static readonly NOT_IN_WORKSPACE = "not_in_workspace";
+    static readonly ALREADY_MEMBER = "already_member";
+    static readonly TEAM_FULL = "team_full";
 
     // The one shape of an error response.
     static json<S extends ContentfulStatusCode>(c: Context, err: Err, status: S) {
@@ -37,6 +42,7 @@ export type ErrCode = Extract<(typeof ErrUtil)[keyof typeof ErrUtil], string>;
 // The codes that carry data, for the message and for programs.
 type ErrParams = {
     too_many_attempts: { minutes: number };
+    team_full: { limit: number };
 };
 
 // An error as use cases return it. A code with params doesn't compile without them.

@@ -1,6 +1,6 @@
-import { and, eq, notExists, sql } from "drizzle-orm";
+import { and, eq, gt, notExists, sql } from "drizzle-orm";
 import type { Db } from "#server/db/client.ts";
-import { invoices, payments, subscriptions } from "#server/modules/billing/schema/index.ts";
+import { invoices, payments, plans, subscriptions } from "#server/modules/billing/schema/index.ts";
 
 export async function findSubscription(db: Db, tenantId: number, id: number) {
     return db
@@ -16,7 +16,35 @@ export async function findSubscription(db: Db, tenantId: number, id: number) {
         .get();
 }
 
-export type CancellationOutcome = "recorded" | "already_cancelled" | "unpaid_invoice";
+// How many seats the subscription pays for. Undefined: this workspace has no such subscription.
+export async function findSeatLimit(db: Db, tenantId: number, id: number) {
+    const row = await db
+        .select({ seatLimit: plans.seatLimit })
+        .from(subscriptions)
+        .innerJoin(plans, eq(plans.id, subscriptions.planId))
+        .where(and(eq(subscriptions.id, id), eq(subscriptions.tenantId, tenantId)))
+        .get();
+    return row?.seatLimit;
+}
+
+// What "active" means is Billing's to say: not cancelled, and inside the period that was paid.
+export async function isSubscriptionActive(db: Db, tenantId: number, id: number, now: Date) {
+    const row = await db
+        .select({ id: subscriptions.id })
+        .from(subscriptions)
+        .where(
+            and(
+                eq(subscriptions.id, id),
+                eq(subscriptions.tenantId, tenantId),
+                eq(subscriptions.status, "active"),
+                gt(subscriptions.endsAt, now)
+            )
+        )
+        .get();
+    return row !== undefined;
+}
+
+export type CancellationOutcome= "recorded" | "already_cancelled" | "unpaid_invoice";
 
 // Cancels the subscription and records the refund that is still to be paid: both or neither.
 // The write checks the rules again, because the facts may have changed since they were loaded.

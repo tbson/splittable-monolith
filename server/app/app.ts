@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import type { AppEnv } from "#server/env.ts";
 import { billingRouter } from "#server/modules/billing/api/index.ts";
 import { guard, identityRouter, pub } from "#server/modules/identity/api/index.ts";
+import { membershipRouter } from "#server/modules/membership/api/index.ts";
 import { ErrUtil } from "#server/utils/err-util.ts";
 
 // Where the modules meet. The guard covers everything under /api, and refuses a route that
@@ -10,7 +11,8 @@ export const app = new Hono<AppEnv>()
     .use("/api/*", guard)
     .get("/api/health", pub(), (c) => c.json({ ok: true }))
     .route("/api/identity", identityRouter)
-    .route("/api/subscriptions", billingRouter);
+    .route("/api/subscriptions", billingRouter)
+    .route("/api/teams", membershipRouter);
 
 app.notFound((c) => ErrUtil.json(c, { error: ErrUtil.NOT_FOUND }, 404));
 

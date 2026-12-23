@@ -31,6 +31,29 @@ Paths are inside `server/modules/`.
 |---|---|---|---|---|
 | Only an owner may cancel the subscription | When acting | Billing | `owner()` on the route in `billing/api/index.ts` | |
 
+## The small plan is for small teams
+
+| Rule | Must be true | Module | Enforced in | Status |
+|---|---|---|---|---|
+| Nobody is added to a full team | At every commit | Membership | `insertMember` in `membership/internal/team-repo.ts` | |
+| A team's limit is its plan's number of seats | Eventually | Billing owns the number, Membership keeps a copy | `membership/usecase/create-team/` | Copied when the team starts. Following a change of plan isn't built |
+| A person is in a team once | At every commit | Membership | The unique index `members_team_id_user_id_key`, and `insertMember` | |
+
+## Only paying teams grow
+
+| Rule | Must be true | Module | Enforced in | Status |
+|---|---|---|---|---|
+| A team starts, and a member is added, only while the subscription is active | When acting | Membership asks Billing | `membership/usecase/create-team/logic.ts`, `membership/usecase/add-member/logic.ts` | Someone added in the same moment as a cancellation is accepted, so the two modules can stay apart |
+| Active means not cancelled, and inside the paid period | When computed | Billing | `isSubscriptionActive` in `billing/internal/subscription-repo.ts` | |
+| A subscription pays for one team | At every commit | Membership | The unique index on `teams.subscription_id` | |
+
+## A team belongs to a workspace
+
+| Rule | Must be true | Module | Enforced in | Status |
+|---|---|---|---|---|
+| Only people of the workspace can join its teams | When acting | Membership asks Identity | `membership/usecase/add-member/index.ts` | Invitations aren't built |
+| Any member of the workspace may create a team and see who is in one; only an owner adds people | When acting | Membership | The markers in `membership/api/index.ts` | |
+
 ## Only the right people get in
 
 | Rule | Must be true | Module | Enforced in | Status |

@@ -8,6 +8,7 @@ import { pub, signedIn } from "./access.ts";
 
 export { owner, pub, signedIn } from "./access.ts";
 export { guard } from "./guard.ts";
+export { findEmails, findUserIdByEmail } from "#server/modules/identity/internal/member-repo.ts";
 
 export const identityRouter = new Hono<AppEnv>()
     .post("/sign-in", pub(), signInVldt, signInHandler)

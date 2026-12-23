@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import type { Db } from "#server/db/client.ts";
 import { tenants, tenantsUsers, users } from "#server/modules/identity/schema/index.ts";
 
@@ -23,6 +23,27 @@ export async function findPrimaryMember(db: Db, userId: number) {
         .from(tenantsUsers)
         .where(and(eq(tenantsUsers.userId, userId), eq(tenantsUsers.isPrimary, true)))
         .get();
+}
+
+// Only inside the workspace: another workspace's person is as unknown as someone who never existed.
+export async function findUserIdByEmail(db: Db, tenantId: number, email: string) {
+    const row = await db
+        .select({ id: users.id })
+        .from(users)
+        .innerJoin(tenantsUsers, eq(tenantsUsers.userId, users.id))
+        .where(and(eq(users.email, email), eq(tenantsUsers.tenantId, tenantId)))
+        .get();
+    return row?.id;
+}
+
+// The emails of many people at once, by user id. The ids travel as one JSON parameter, because D1
+// allows only 100 parameters in a query.
+export async function findEmails(db: Db, userIds: number[]): Promise<Map<number, string>> {
+    const rows = await db
+        .select({ id: users.id, email: users.email })
+        .from(users)
+        .where(sql`${users.id} in (select value from json_each(${JSON.stringify(userIds)}))`);
+    return new Map(rows.map((row) => [row.id, row.email]));
 }
 
 export async function findProfile(db: Db, tenantId: number, memberId: number) {
