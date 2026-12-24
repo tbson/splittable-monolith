@@ -6,7 +6,7 @@ Every policy and rule of the business, and where the code enforces it.
 - **Rule**: A policy made precise enough to check.
 - **Must be true**: *At every commit* (stored data never breaks it), *When acting* (checked when someone does something), *When computed*, or *Eventually* (a little late is fine).
 - **Status**: Empty when the rule is enforced as written. Otherwise it says what is missing.
-- Not here: Input formats, retries and other system rules.
+- Not here: Input formats, retries and other system rules. The wait after five wrong passwords is a system rule too, but it is listed, because its numbers are a choice for the owner.
 - Change a rule's row and its code in the same commit. A rule without a policy is a question for the owner.
 
 Paths are inside `server/modules/`.
