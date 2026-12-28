@@ -23,6 +23,15 @@ import {
 
 const LAYERS = ["schema", "core", "internal", "usecase", "api"];
 
+// Who may depend on whom, by a call or a foreign key. A new dependency is an edit here, which
+// somebody reviews. Without the list, it is an import that nobody notices.
+const DEPENDS_ON: Record<string, string[]> = {
+    billing: ["identity"],
+    identity: [],
+    marketing: ["billing", "identity"],
+    membership: ["billing", "identity"]
+};
+
 // Which modules may use which external service.
 const EXTERNAL_USERS: Record<string, string[]> = {
     email: ["marketing"]
@@ -117,9 +126,8 @@ function violations(files: Files): string[] {
     return found;
 }
 
-// Modules that can reach themselves through their imports, foreign keys included. A cycle means that
-// none of them can be understood, tested or extracted alone.
-function modulesInCycles(files: Files): string[] {
+// The modules that each module imports, foreign keys included.
+function dependenciesOf(files: Files) {
     const uses = new Map<string, Set<string>>();
     for (const [path, source] of files) {
         const from = placeOf(path);
@@ -131,6 +139,17 @@ function modulesInCycles(files: Files): string[] {
             if (to && to.module !== from.module) targets.add(to.module);
         }
     }
+    return uses;
+}
+
+function dependencyList(files: Files): Record<string, string[]> {
+    return Object.fromEntries([...dependenciesOf(files)].map(([module, uses]) => [module, [...uses].sort()]));
+}
+
+// Modules that can reach themselves through their imports. A cycle means that none of them can be
+// understood, tested or extracted alone.
+function modulesInCycles(files: Files): string[] {
+    const uses = dependenciesOf(files);
     function reachableFrom(module: string) {
         const seen = new Set<string>();
         const queue = [...(uses.get(module) ?? [])];
@@ -148,6 +167,10 @@ test("the code keeps the module boundaries", () => {
     const files = readServer();
     expect(files.size).toBeGreaterThan(10);
     expect(violations(files)).toEqual([]);
+});
+
+test("modules depend on what the list says, no more and no less", () => {
+    expect(dependencyList(readServer())).toEqual(DEPENDS_ON);
 });
 
 test("no module depends on itself through others", () => {
@@ -201,6 +224,15 @@ const ALLOWED: [name: string, path: string, source: string][] = [
 ];
 test.each(ALLOWED)("allowed: %s", (_name, path, source) => {
     expect(violations(new Map([[path, source]]))).toEqual([]);
+});
+
+test("a dependency is found, by a call or by a foreign key", () => {
+    const files = new Map([
+        ["modules/a/usecase/x/index.ts", 'import { x } from "#server/modules/c/api/index.ts";'],
+        ["modules/a/schema/index.ts", 'import { t } from "#server/modules/b/schema/index.ts";'],
+        ["modules/b/schema/index.ts", ""]
+    ]);
+    expect(dependencyList(files)).toEqual({ a: ["b", "c"], b: [] });
 });
 
 test("a cycle is found, also through a third module", () => {
