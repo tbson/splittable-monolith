@@ -6,7 +6,7 @@ The product is a team workspace sold by subscription. It is small on purpose: it
 
 ## This branch: Marketing leaves
 
-On `split-marketing`, Marketing also runs as a Worker of its own (`marketing/`), with its own database. Both Workers run the same `server/modules/marketing/`. `MARKETING_TENANTS` in `cloudflare.config.ts` says which workspaces the new one acts for: `""` for none, `"2"` for Globex, `"all"`. The cutover, and the two emails that it would get wrong, are in `server/app/marketing.test.ts`. The last step, removing the old side, isn't done, so turning the flag back still works.
+On `split-marketing`, Marketing also runs as a Worker of its own (`marketing/`), with its own database. Both Workers run the same `server/modules/marketing/`. `MARKETING_TENANTS` in `cloudflare.config.ts` says which workspaces the new one acts for: `""` for none, `"2"` for Globex, `"all"`. The cutover, and the two emails that it would get wrong, are in `server/entry/marketing.test.ts`. The last step, removing the old side, isn't done, so turning the flag back still works.
 
 ## Run it
 
@@ -67,8 +67,9 @@ curl -X POST "$URL/cdn-cgi/local/explorer/api/local/scheduled?worker=splittable-
 | The same request sent ten times at once | `server/modules/billing/api/router.test.ts` |
 | A limit that ten requests at once can't pass | `insertMember` in `server/modules/membership/internal/team-repo.ts` |
 | One module asking another | `server/modules/membership/usecase/add-member/index.ts` |
-| One module reacting to another that doesn't know it | `server/app/events.ts` |
+| One module reacting to another that doesn't know it | `server/entry/queue.ts` |
 | A row that is its own outbox, and the sweep that reads it | `server/modules/billing/usecase/announce-cancellations/index.ts` |
+| A call to a system that the product doesn't own | `server/external/email/` |
 | A listener that is safe to run twice | `server/modules/marketing/usecase/send-winback/index.ts` |
 | A join that is allowed, because one module owns both tables | `findSends` in `server/modules/marketing/internal/send-repo.ts` |
 | A page typed by the server's routes | `web/src/api.ts` |

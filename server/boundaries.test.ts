@@ -17,8 +17,25 @@ import {
 //   internal/   the only place that queries.
 //   usecase/    one folder per use case. Never imports another use case, a table or drizzle.
 //   api/        the module's door: the only folder that others may import.
+//
+// Beside the modules, external/<service>/ holds every call to a system that we don't own. It knows
+// no module and no database, and index.ts is its door.
 
 const LAYERS = ["schema", "core", "internal", "usecase", "api"];
+
+// Who may depend on whom, by a call or a foreign key. A new dependency is an edit here, which
+// somebody reviews. Without the list, it is an import that nobody notices.
+const DEPENDS_ON: Record<string, string[]> = {
+    billing: ["identity"],
+    identity: [],
+    marketing: [], // so it can run on a database of its own
+    membership: ["billing", "identity"]
+};
+
+// Which modules may use which external service.
+const EXTERNAL_USERS: Record<string, string[]> = {
+    email: ["marketing"]
+};
 
 function readServer(): Files {
     return readFolder(import.meta.dirname);
@@ -33,6 +50,17 @@ function mayImport(from: Place | null, to: Place) {
     return true;
 }
 
+function serviceOf(path: string | null) {
+    const [top, service] = path?.split("/") ?? [];
+    return top === "external" && service ? service : null;
+}
+
+function mayUseService(from: Place | null, service: string, target: string) {
+    if (target !== `external/${service}/index.ts`) return false;
+    if (!from || !["internal", "usecase", "api"].includes(from.layer)) return false;
+    return EXTERNAL_USERS[service]?.includes(from.module) ?? false;
+}
+
 function isCore(path: string) {
     const place = placeOf(path);
     return place?.layer === "core" || (place?.layer === "usecase" && basename(path) === "logic.ts");
@@ -43,6 +71,7 @@ function violations(files: Files): string[] {
     for (const [path, source] of files) {
         const code = withoutComments(source);
         const from = placeOf(path);
+        const ownService = serviceOf(path);
 
         // How an import is written, tests included.
         for (const { spec } of importsOf(source)) {
@@ -60,11 +89,23 @@ function violations(files: Files): string[] {
         if (from && !LAYERS.includes(from.layer)) {
             found.push(`${path}: not in ${LAYERS.join(", ")}`);
         }
+        if (!ownService && /\bfetch\(/.test(code)) {
+            found.push(`${path}: calls to other systems go through external/`);
+        }
         for (const { spec } of importsOf(source)) {
             if (from?.layer === "usecase" && spec.startsWith("drizzle-orm")) {
                 found.push(`${path}: a use case doesn't query (${spec})`);
             }
             const target = targetOf(path, spec);
+            if (ownService) {
+                const isKnown = target?.startsWith(`external/${ownService}/`) || target?.startsWith("utils/");
+                if ((target && !isKnown) || spec.startsWith("drizzle-orm")) {
+                    found.push(`${path}: an external service knows nothing of ours (${spec})`);
+                }
+                continue;
+            }
+            const service = serviceOf(target);
+            if (service && !mayUseService(from, service, target!)) found.push(`${path}: may not import ${spec}`);
             const to = placeOf(target);
             if (to && !mayImport(from, to)) found.push(`${path}: may not import ${spec}`);
             if (to && path.startsWith("utils/")) found.push(`${path}: utils know no module (${spec})`);
@@ -85,9 +126,8 @@ function violations(files: Files): string[] {
     return found;
 }
 
-// Modules that can reach themselves through their imports, foreign keys included. A cycle means that
-// none of them can be understood, tested or extracted alone.
-function modulesInCycles(files: Files): string[] {
+// The modules that each module imports, foreign keys included.
+function dependenciesOf(files: Files) {
     const uses = new Map<string, Set<string>>();
     for (const [path, source] of files) {
         const from = placeOf(path);
@@ -99,6 +139,17 @@ function modulesInCycles(files: Files): string[] {
             if (to && to.module !== from.module) targets.add(to.module);
         }
     }
+    return uses;
+}
+
+function dependencyList(files: Files): Record<string, string[]> {
+    return Object.fromEntries([...dependenciesOf(files)].map(([module, uses]) => [module, [...uses].sort()]));
+}
+
+// Modules that can reach themselves through their imports. A cycle means that none of them can be
+// understood, tested or extracted alone.
+function modulesInCycles(files: Files): string[] {
+    const uses = dependenciesOf(files);
     function reachableFrom(module: string) {
         const seen = new Set<string>();
         const queue = [...(uses.get(module) ?? [])];
@@ -116,6 +167,10 @@ test("the code keeps the module boundaries", () => {
     const files = readServer();
     expect(files.size).toBeGreaterThan(10);
     expect(violations(files)).toEqual([]);
+});
+
+test("modules depend on what the list says, no more and no less", () => {
+    expect(dependencyList(readServer())).toEqual(DEPENDS_ON);
 });
 
 test("no module depends on itself through others", () => {
@@ -138,7 +193,7 @@ const REFUSED: [name: string, path: string, source: string][] = [
     ["another module's internals", "modules/a/api/index.ts", 'import { x } from "#server/modules/b/internal/x.ts";'],
     ["a side-effect import", "modules/a/api/index.ts", 'import "#server/modules/b/internal/x.ts";'],
     ["a dynamic import", "modules/a/api/index.ts", 'const x = await import("#server/modules/b/internal/x.ts");'],
-    ["the app behind a door", "app/app.ts", 'import { x } from "#server/modules/a/internal/x.ts";'],
+    ["an entry point behind a door", "entry/http.ts", 'import { x } from "#server/modules/a/internal/x.ts";'],
     ["a use case that reads a table", "modules/a/usecase/x/index.ts", 'import { t } from "#server/modules/a/schema/index.ts";'],
     ["a use case that calls another", "modules/a/usecase/x/index.ts", 'import { y } from "#server/modules/a/usecase/y/index.ts";'],
     ["a use case that queries", "modules/a/usecase/x/index.ts", 'import { eq } from "drizzle-orm";'],
@@ -146,6 +201,12 @@ const REFUSED: [name: string, path: string, source: string][] = [
     ["a core that reads the clock", "modules/a/usecase/x/logic.ts", "export const now = Date.now();"],
     ["a core with a package", "modules/a/core/x.ts", 'import { Hono } from "hono";'],
     ["a util that knows a module", "utils/x-util.ts", 'import { x } from "#server/modules/a/api/index.ts";'],
+    ["an external service that knows a module", "external/email/x.ts", 'import { x } from "#server/modules/a/api/index.ts";'],
+    ["an external service that queries", "external/email/x.ts", 'import { eq } from "drizzle-orm";'],
+    ["an external service past its door", "modules/marketing/usecase/x/index.ts", 'import { x } from "#server/external/email/console.ts";'],
+    ["a module that isn't on the service's list", "modules/a/usecase/x/index.ts", 'import { x } from "#server/external/email/index.ts";'],
+    ["an entry point that calls a service", "entry/http.ts", 'import { x } from "#server/external/email/index.ts";'],
+    ["a call to another system", "modules/a/internal/x.ts", 'const answer = await fetch("https://example.test");'],
     ["an unknown folder", "modules/a/services/x.ts", ""],
     ["an import that climbs", "modules/a/api/x.test.ts", 'import { x } from "../internal/x.ts";']
 ];
@@ -157,10 +218,21 @@ const ALLOWED: [name: string, path: string, source: string][] = [
     ["another module's api", "modules/a/usecase/x/index.ts", 'import { x } from "#server/modules/b/api/index.ts";'],
     ["a foreign key across modules", "modules/a/schema/index.ts", 'import { t } from "#server/modules/b/schema/index.ts";'],
     ["a core with a type from outside", "modules/a/usecase/x/logic.ts", 'import type { Db } from "#server/db/client.ts";'],
+    ["a service, from a module on its list", "modules/marketing/usecase/x/index.ts", 'import { x } from "#server/external/email/index.ts";'],
+    ["a call to another system, in its adapter", "external/email/x.ts", 'const answer = await fetch("https://example.test");'],
     ["a comment about a Promise", "modules/a/usecase/x/logic.ts", "// No Promise in here."]
 ];
 test.each(ALLOWED)("allowed: %s", (_name, path, source) => {
     expect(violations(new Map([[path, source]]))).toEqual([]);
+});
+
+test("a dependency is found, by a call or by a foreign key", () => {
+    const files = new Map([
+        ["modules/a/usecase/x/index.ts", 'import { x } from "#server/modules/c/api/index.ts";'],
+        ["modules/a/schema/index.ts", 'import { t } from "#server/modules/b/schema/index.ts";'],
+        ["modules/b/schema/index.ts", ""]
+    ]);
+    expect(dependencyList(files)).toEqual({ a: ["b", "c"], b: [] });
 });
 
 test("a cycle is found, also through a third module", () => {

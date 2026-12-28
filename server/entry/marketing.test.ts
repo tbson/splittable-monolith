@@ -6,7 +6,7 @@ import { testEnv } from "#server/test/client.ts";
 import { startTestD1 } from "#server/test/db.ts";
 import { batchOf } from "#server/test/queue.ts";
 import { seedWorkspace } from "#server/test/seed.ts";
-import { handleEvents } from "./events.ts";
+import { handleEvents } from "./queue.ts";
 import { syncMarketing } from "./marketing.ts";
 
 // The cutover, with Marketing on two databases at once. An email service drops a second email that

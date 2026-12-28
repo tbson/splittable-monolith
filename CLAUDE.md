@@ -10,9 +10,13 @@ The code of a book. A reader must be able to follow every file, so keep it small
 - `core/`: Pure rules that several use cases of the module share.
 - `internal/`: Queries. The only place that queries.
 - `usecase/<name>/`: `index.ts` (the shell and its handler, and the types it takes and returns), `vldt.ts` (the shape of the input), `pres.ts` (the result as a response), and `logic.ts` when there are rules. Never imports another use case.
-- `api/`: The door. The only folder that other modules and `server/app/` may import.
+- `api/`: The door. The only folder that other modules and `server/entry/` may import.
 
-`server/app/` is where modules meet. Modules never import it. Modules never form a cycle.
+`server/entry/` holds the entry points, where work starts: `http.ts` (a request), `queue.ts` (an event) and `cron.ts` (the schedule). Each one receives, then calls a module's `api/`: no rules, no queries. Modules meet there. Modules never import it.
+
+`server/external/<service>/` holds every call to a system we don't own, in a folder named for the job (`email`, not the company). `interfaces.ts` says what we need, in our words. The adapter is the only file that knows the company. `index.ts` is the door, the only file to import. No business rules, no module, no database. `EXTERNAL_USERS` in `server/boundaries.test.ts` lists the modules that may use a service, and `fetch(` is refused everywhere else.
+
+Modules never form a cycle. `DEPENDS_ON` in `server/boundaries.test.ts` lists who may depend on whom. A new dependency is a decision: ask before you add one.
 
 A module is named after a domain or an activity (Billing), a table after things you can count (`invoices`).
 
@@ -27,7 +31,7 @@ A module is named after a domain or an activity (Billing), a table after things 
 ## Events
 
 - A module that needs another to do something later announces a fact in the past (`subscription.cancelled`), typed in its own `api/events.ts`. It never learns who listens.
-- `server/app/events.ts` says who reacts. A listener is a use case in the reacting module, behind its `api/`.
+- `server/entry/queue.ts` says who reacts. A listener is a use case in the reacting module, behind its `api/`.
 - A message may be lost or arrive twice. So the row that changed records whether it was announced, a sweep repeats what wasn't, and every listener is safe to repeat.
 
 ## Access

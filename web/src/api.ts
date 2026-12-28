@@ -1,5 +1,5 @@
 import { DetailedError, hc } from "hono/client";
-import type { AppType } from "#server/app/app.ts"; // only the type: no server code gets here
+import type { AppType } from "#server/entry/http.ts"; // only the type: no server code gets here
 
 // Typed by the server's routes. Rename a field there, and this folder stops compiling.
 export const api = hc<AppType>("/").api;

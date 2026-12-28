@@ -6,10 +6,10 @@ export type AppEvent = SubscriptionCancelled;
 
 export type Env = {
     DB: D1Database;
-    EVENTS: Queue<AppEvent>; // handled in server/app/events.ts
+    EVENTS: Queue<AppEvent>; // handled in server/entry/queue.ts
     SESSION_SECRET: string; // signs the session cookie
     MARKETING: Marketing; // the new Worker (marketing/index.ts)
-    // The workspaces it acts for: "" for none, "1,5" for some, "all". Read in server/app/marketing.ts.
+    // The workspaces it acts for: "" for none, "1,5" for some, "all". Read in server/entry/marketing.ts.
     MARKETING_TENANTS: string;
 };
 

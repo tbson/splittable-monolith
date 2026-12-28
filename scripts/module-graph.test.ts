@@ -7,7 +7,7 @@ test("one arrow per pair of modules, with every reason on it", () => {
         ["modules/a/usecase/x/index.ts", 'import { x } from "#server/modules/b/api/index.ts";'],
         ["modules/a/api/index.ts", 'import { x } from "#server/modules/a/usecase/x/index.ts";'],
         ["modules/b/api/x.test.ts", 'import { a } from "#server/modules/a/api/index.ts";'],
-        ["app/app.ts", 'import { a } from "#server/modules/a/api/index.ts";']
+        ["entry/http.ts", 'import { a } from "#server/modules/a/api/index.ts";']
     ]);
     expect(moduleGraph(files)).toBe("flowchart LR\n    a -->|call + foreign key| b");
 });

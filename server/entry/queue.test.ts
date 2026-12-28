@@ -9,7 +9,7 @@ import { cookieOf, send, testEnv } from "#server/test/client.ts";
 import { startTestD1 } from "#server/test/db.ts";
 import { batchOf, fakeQueue } from "#server/test/queue.ts";
 import { seedMember, seedWorkspace } from "#server/test/seed.ts";
-import { handleEvents } from "./events.ts";
+import { handleEvents } from "./queue.ts";
 
 const d1 = await startTestD1();
 const db = openDb(d1);

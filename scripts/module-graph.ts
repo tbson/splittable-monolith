@@ -1,6 +1,6 @@
 // Draws which module depends on which, as a Mermaid graph (GitHub and most editors show it).
 // Usage: bun run graph
-// It reads imports, so an event isn't in it: server/app/events.ts says who listens to whom.
+// It reads imports, so an event isn't in it: server/entry/queue.ts says who listens to whom.
 import { join } from "node:path/posix";
 import { type Files, importsOf, placeOf, readFolder, targetOf } from "#server/test/imports.ts";
 
