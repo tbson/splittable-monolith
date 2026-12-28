@@ -14,6 +14,8 @@ The code of a book. A reader must be able to follow every file, so keep it small
 
 `server/entry/` holds the entry points, where work starts: `http.ts` (a request), `queue.ts` (an event) and `cron.ts` (the schedule). Each one receives, then calls a module's `api/`: no rules, no queries. Modules meet there. Modules never import it.
 
+`server/external/<service>/` holds every call to a system we don't own, in a folder named for the job (`email`, not the company). `interfaces.ts` says what we need, in our words. The adapter is the only file that knows the company. `index.ts` is the door, the only file to import. No business rules, no module, no database. `EXTERNAL_USERS` in `server/boundaries.test.ts` lists the modules that may use a service, and `fetch(` is refused everywhere else.
+
 Modules never form a cycle.
 
 A module is named after a domain or an activity (Billing), a table after things you can count (`invoices`).

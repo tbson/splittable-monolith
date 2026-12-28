@@ -1,6 +1,6 @@
 import type { Db } from "#server/db/client.ts";
+import { sendEmail } from "#server/external/email/index.ts";
 import { findOwnerEmails } from "#server/modules/identity/api/index.ts";
-import { sendEmail } from "#server/modules/marketing/internal/email.ts";
 import {
     findCampaign,
     insertSendOnce,
