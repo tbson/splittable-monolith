@@ -62,7 +62,7 @@ curl -X POST "$URL/cdn-cgi/local/explorer/api/local/scheduled?worker=splittable-
 | The same request sent ten times at once | `server/modules/billing/api/router.test.ts` |
 | A limit that ten requests at once can't pass | `insertMember` in `server/modules/membership/internal/team-repo.ts` |
 | One module asking another | `server/modules/membership/usecase/add-member/index.ts` |
-| One module reacting to another that doesn't know it | `server/app/events.ts` |
+| One module reacting to another that doesn't know it | `server/entry/queue.ts` |
 | A row that is its own outbox, and the sweep that reads it | `server/modules/billing/usecase/announce-cancellations/index.ts` |
 | A listener that is safe to run twice | `server/modules/marketing/usecase/send-winback/index.ts` |
 | A join that is allowed, because one module owns both tables | `findSends` in `server/modules/marketing/internal/send-repo.ts` |

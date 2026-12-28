@@ -1,4 +1,4 @@
-import { app } from "#server/app/app.ts";
+import { app } from "#server/entry/http.ts";
 import type { Env } from "#server/env.ts";
 import { signSession } from "#server/modules/identity/internal/session.ts";
 import { fakeQueue } from "./queue.ts";

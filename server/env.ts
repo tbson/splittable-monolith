@@ -5,7 +5,7 @@ export type AppEvent = SubscriptionCancelled;
 
 export type Env = {
     DB: D1Database;
-    EVENTS: Queue<AppEvent>; // handled in server/app/events.ts
+    EVENTS: Queue<AppEvent>; // handled in server/entry/queue.ts
     SESSION_SECRET: string; // signs the session cookie
 };
 

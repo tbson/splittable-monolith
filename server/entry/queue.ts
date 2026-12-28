@@ -3,7 +3,7 @@ import type { AppEvent, Env } from "#server/env.ts";
 import { recordCancellationAnnounced } from "#server/modules/billing/api/index.ts";
 import { sendWinback } from "#server/modules/marketing/api/index.ts";
 
-// Who reacts to what. It lives here because the app is where modules meet: the module that
+// Who reacts to what. It lives here because modules meet in entry/: the module that
 // announces an event never learns who listens.
 async function handle(event: AppEvent, env: Env) {
     const db = openDb(env.DB);

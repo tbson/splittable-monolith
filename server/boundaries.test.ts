@@ -138,7 +138,7 @@ const REFUSED: [name: string, path: string, source: string][] = [
     ["another module's internals", "modules/a/api/index.ts", 'import { x } from "#server/modules/b/internal/x.ts";'],
     ["a side-effect import", "modules/a/api/index.ts", 'import "#server/modules/b/internal/x.ts";'],
     ["a dynamic import", "modules/a/api/index.ts", 'const x = await import("#server/modules/b/internal/x.ts");'],
-    ["the app behind a door", "app/app.ts", 'import { x } from "#server/modules/a/internal/x.ts";'],
+    ["an entry point behind a door", "entry/http.ts", 'import { x } from "#server/modules/a/internal/x.ts";'],
     ["a use case that reads a table", "modules/a/usecase/x/index.ts", 'import { t } from "#server/modules/a/schema/index.ts";'],
     ["a use case that calls another", "modules/a/usecase/x/index.ts", 'import { y } from "#server/modules/a/usecase/y/index.ts";'],
     ["a use case that queries", "modules/a/usecase/x/index.ts", 'import { eq } from "drizzle-orm";'],

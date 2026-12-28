@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { type Context, Hono } from "hono";
 import { expect, test } from "vitest";
-import { app } from "#server/app/app.ts";
+import { app } from "#server/entry/http.ts";
 import { openDb } from "#server/db/client.ts";
 import type { AppEnv } from "#server/env.ts";
 import { signSession } from "#server/modules/identity/internal/session.ts";
