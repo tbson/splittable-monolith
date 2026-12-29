@@ -1,3 +1,5 @@
+import { refusalToGrow } from "#server/modules/membership/core/growth.ts";
+
 export type Facts = {
     subscriptionActive: boolean;
     alreadyMember: boolean;
@@ -10,7 +12,8 @@ export type Decision =
 // The limit on members isn't here. Two requests can arrive at once, so only the write can hold it
 // (insertMember).
 export function decide({ subscriptionActive, alreadyMember }: Facts): Decision {
-    if (!subscriptionActive) return { kind: "refused", error: "subscription_lapsed" };
+    const refusal = refusalToGrow(subscriptionActive);
+    if (refusal) return { kind: "refused", error: refusal };
     if (alreadyMember) return { kind: "refused", error: "already_member" };
     return { kind: "add" };
 }
