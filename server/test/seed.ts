@@ -4,9 +4,9 @@ import { plans, subscriptions } from "#server/modules/billing/schema/index.ts";
 import { hashPassword } from "#server/modules/identity/internal/password.ts";
 import {
     passwordCredentials,
-    tenants,
-    tenantsUsers,
-    users
+    users,
+    workspaces,
+    workspacesUsers
 } from "#server/modules/identity/schema/index.ts";
 import { campaigns } from "#server/modules/marketing/schema/index.ts";
 
@@ -23,11 +23,11 @@ export async function seedPerson(db: Db, email: string) {
     return user;
 }
 
-export async function seedMember(db: Db, tenantId: number, email: string, role: RoleName) {
+export async function seedMember(db: Db, workspaceId: number, email: string, role: RoleName) {
     const user = await seedPerson(db, email);
     return db
-        .insert(tenantsUsers)
-        .values({ tenantId, userId: user.id, role, isPrimary: true })
+        .insert(workspacesUsers)
+        .values({ workspaceId, userId: user.id, role, isPrimary: true })
         .returning()
         .get();
 }
@@ -46,8 +46,8 @@ export async function seedCampaign(db: Db) {
 // A workspace with an owner, and a subscription 10 days into a period of 30 days that cost 30.00.
 export async function seedWorkspace(db: Db, name: string, ownerEmail: string) {
     await seedCampaign(db);
-    const tenant = await db.insert(tenants).values({ name }).returning().get();
-    const owner = await seedMember(db, tenant.id, ownerEmail, "OWNER");
+    const workspace = await db.insert(workspaces).values({ name }).returning().get();
+    const owner = await seedMember(db, workspace.id, ownerEmail, "OWNER");
     const plan = await db
         .insert(plans)
         .values({ name: "Small", priceCents: 3000, seatLimit: 5 })
@@ -58,7 +58,7 @@ export async function seedWorkspace(db: Db, name: string, ownerEmail: string) {
     const subscription = await db
         .insert(subscriptions)
         .values({
-            tenantId: tenant.id,
+            workspaceId: workspace.id,
             planId: plan.id,
             status: "active",
             startsAt: new Date(now - 10 * DAY),
@@ -67,5 +67,5 @@ export async function seedWorkspace(db: Db, name: string, ownerEmail: string) {
         })
         .returning()
         .get();
-    return { tenantId: tenant.id, owner, subscriptionId: subscription.id };
+    return { workspaceId: workspace.id, owner, subscriptionId: subscription.id };
 }

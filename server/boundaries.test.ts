@@ -34,7 +34,8 @@ const DEPENDS_ON: Record<string, string[]> = {
 
 // Which modules may use which external service.
 const EXTERNAL_USERS: Record<string, string[]> = {
-    email: ["marketing"]
+    email: ["marketing"],
+    payment: ["billing"]
 };
 
 function readServer(): Files {

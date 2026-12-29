@@ -11,7 +11,7 @@ export function openMarketing(d1: D1Database): Marketing {
     const db = openDb(d1);
     return {
         sendWinback: (input) => sendWinback(db, input, new Date()),
-        listSends: (tenantId) => findSends(db, tenantId),
+        listSends: (workspaceId) => findSends(db, workspaceId),
         exportCopy: () => exportCopy(db),
         importCopy: (copy) => importCopy(db, copy)
     };

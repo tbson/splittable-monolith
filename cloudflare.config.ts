@@ -22,7 +22,7 @@ export default defineConfig(({ mode }) => ({
         triggers: [
             // One message at a time, so an event doesn't wait for others to fill a batch.
             triggers.queue({ name: "splittable-monolith-events", maxBatchSize: 1 }),
-            // The sweep: finds what a lost message left behind.
+            // The sweep: pays recorded refunds, and finds what a lost message left behind.
             triggers.scheduled({ schedule: "*/5 * * * *" })
         ],
         env: {
@@ -32,7 +32,7 @@ export default defineConfig(({ mode }) => ({
             SESSION_SECRET: bindings.secret(),
             // Marketing's own Worker, and the workspaces that it acts for (server/entry/marketing.ts).
             MARKETING: bindings.worker({ worker: "splittable-monolith-marketing" }),
-            MARKETING_TENANTS: bindings.text("")
+            MARKETING_WORKSPACES: bindings.text("")
         }
     }
 }));

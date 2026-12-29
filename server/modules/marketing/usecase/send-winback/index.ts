@@ -7,13 +7,13 @@ import {
 } from "#server/modules/marketing/internal/send-repo.ts";
 
 // `to` is the workspace's owners. The caller asks Identity, so Marketing doesn't have to.
-export type Input = { tenantId: number; subscriptionId: number; to: string[] };
+export type Input = { workspaceId: number; subscriptionId: number; to: string[] };
 export type Result = "sent" | "already_sent" | "no_recipient";
 
 // Started by an event, which may arrive more than once, so it must be safe to repeat.
 export async function sendWinback(
     db: Db,
-    { tenantId, subscriptionId, to }: Input,
+    { workspaceId, subscriptionId, to }: Input,
     now: Date
 ): Promise<Result> {
     if (to.length === 0) return "no_recipient";
@@ -23,7 +23,7 @@ export async function sendWinback(
     const campaign = await findCampaign(db, "winback");
     if (!campaign) throw new Error('There is no "winback" row in campaigns');
 
-    const send = await insertSendOnce(db, { campaignId: campaign.id, tenantId, subscriptionId });
+    const send = await insertSendOnce(db, { campaignId: campaign.id, workspaceId, subscriptionId });
     if (send.sentAt) return "already_sent";
 
     // If we stop between these two lines, the next try sends the email again, with the same key.

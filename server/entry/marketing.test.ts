@@ -35,8 +35,8 @@ async function startTwoSides() {
     return { env, acme, globex };
 }
 
-async function cancelled(env: Env, { tenantId, subscriptionId }: { tenantId: number; subscriptionId: number }) {
-    const event: AppEvent = { type: "subscription.cancelled", tenantId, subscriptionId };
+async function cancelled(env: Env, { workspaceId, subscriptionId }: { workspaceId: number; subscriptionId: number }) {
+    const event: AppEvent = { type: "subscription.cancelled", workspaceId, subscriptionId };
     const { batch, answers } = batchOf(event);
     await handleEvents(batch, env);
     expect(answers).toEqual(["ack"]);
@@ -48,7 +48,7 @@ test("during the cutover, every workspace gets its email once", async () => {
     const { env, acme, globex } = await startTwoSides();
     await cancelled(env, acme);
     // The flag turns before the next sync, and the queue delivers Acme's event again.
-    env.MARKETING_TENANTS = "all";
+    env.MARKETING_WORKSPACES = "all";
     await cancelled(env, globex);
     await cancelled(env, acme);
     expect(inbox()).toEqual(["owner@acme.test", "owner@globex.test"]);
@@ -56,14 +56,14 @@ test("during the cutover, every workspace gets its email once", async () => {
 
 test("the sync brings both sides to the same rows, then finds nothing to do", async () => {
     const { env, acme, globex } = await startTwoSides();
-    env.MARKETING_TENANTS = String(acme.tenantId);
+    env.MARKETING_WORKSPACES = String(acme.workspaceId);
     await cancelled(env, acme);
     await cancelled(env, globex);
     expect(await syncMarketing(env)).toEqual({ toNew: 1, toOld: 1 });
     expect(await syncMarketing(env)).toEqual({ toNew: 0, toOld: 0 });
 
     // The way back: the old side already knows what the new one sent.
-    env.MARKETING_TENANTS = "";
+    env.MARKETING_WORKSPACES = "";
     log.mockClear();
     await cancelled(env, acme);
     expect(inbox()).toEqual([]);

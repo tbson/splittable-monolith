@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import { check, index, integer, sqliteTable, text, unique } from "drizzle-orm/sqlite-core";
 import { createdAt, id } from "#server/db/columns.ts";
 import { subscriptions } from "#server/modules/billing/schema/index.ts";
-import { tenants, users } from "#server/modules/identity/schema/index.ts";
+import { users, workspaces } from "#server/modules/identity/schema/index.ts";
 
 // A group of people inside a workspace, paid for by its own subscription.
 export const teams = sqliteTable(
@@ -10,9 +10,9 @@ export const teams = sqliteTable(
     {
         id: id(),
         // Other modules' rows: they can't be deleted while a team needs them.
-        tenantId: integer("tenant_id")
+        workspaceId: integer("workspace_id")
             .notNull()
-            .references(() => tenants.id, { onDelete: "restrict" }),
+            .references(() => workspaces.id, { onDelete: "restrict" }),
         subscriptionId: integer("subscription_id")
             .notNull()
             .unique()
@@ -26,7 +26,7 @@ export const teams = sqliteTable(
         createdAt: createdAt()
     },
     (t) => [
-        index("teams_tenant_idx").on(t.tenantId),
+        index("teams_workspace_idx").on(t.workspaceId),
         check("teams_member_count_check", sql`${t.memberCount} >= 0`)
     ]
 );

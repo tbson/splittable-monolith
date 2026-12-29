@@ -10,13 +10,13 @@ export type Env = {
     SESSION_SECRET: string; // signs the session cookie
     MARKETING: Marketing; // the new Worker (marketing/index.ts)
     // The workspaces it acts for: "" for none, "1,5" for some, "all". Read in server/entry/marketing.ts.
-    MARKETING_TENANTS: string;
+    MARKETING_WORKSPACES: string;
 };
 
 export type RoleName = "OWNER" | "USER";
 
 // The signed-in person, in the workspace they are working in. The guard sets it.
-export type Member = { id: number; tenantId: number; role: RoleName };
+export type Member = { id: number; workspaceId: number; role: RoleName };
 
 // `member` is missing on a route marked pub().
 export type AppEnv = { Bindings: Env; Variables: { member?: Member } };

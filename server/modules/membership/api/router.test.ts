@@ -11,7 +11,7 @@ import { seedMember, seedWorkspace } from "#server/test/seed.ts";
 const d1 = await startTestD1();
 const db = openDb(d1);
 
-type Person = { id: number; tenantId: number };
+type Person = { id: number; workspaceId: number };
 
 let workspaces = 0;
 async function newWorkspace() {
@@ -23,7 +23,7 @@ async function newWorkspace() {
     async function newPerson() {
         people += 1;
         const email = `person${people}@workspace${n}.test`;
-        return { ...(await seedMember(db, workspace.tenantId, email, "USER")), email };
+        return { ...(await seedMember(db, workspace.workspaceId, email, "USER")), email };
     }
     return { ...workspace, newPerson };
 }

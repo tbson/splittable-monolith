@@ -8,7 +8,7 @@ import {
     uniqueIndex
 } from "drizzle-orm/sqlite-core";
 import { createdAt, id } from "#server/db/columns.ts";
-import { tenants } from "#server/modules/identity/schema/index.ts";
+import { workspaces } from "#server/modules/identity/schema/index.ts";
 
 // Money is in cents. Nothing here cascades: a record of money never disappears because
 // something else was deleted.
@@ -25,9 +25,9 @@ export const subscriptions = sqliteTable(
     "subscriptions",
     {
         id: id(),
-        tenantId: integer("tenant_id")
+        workspaceId: integer("workspace_id")
             .notNull()
-            .references(() => tenants.id, { onDelete: "restrict" }),
+            .references(() => workspaces.id, { onDelete: "restrict" }),
         planId: integer("plan_id")
             .notNull()
             .references(() => plans.id, { onDelete: "restrict" }),
@@ -43,7 +43,7 @@ export const subscriptions = sqliteTable(
         createdAt: createdAt()
     },
     (t) => [
-        index("subscriptions_tenant_idx").on(t.tenantId),
+        index("subscriptions_workspace_idx").on(t.workspaceId),
         // Holds only the rows that the sweep looks for, so it is nearly always empty.
         index("subscriptions_unannounced_idx")
             .on(t.cancelledAt)

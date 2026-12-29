@@ -2,7 +2,7 @@ import { and, asc, desc, eq, gt, isNull, lte, notExists, sql } from "drizzle-orm
 import type { Db } from "#server/db/client.ts";
 import { invoices, payments, plans, subscriptions } from "#server/modules/billing/schema/index.ts";
 
-export async function findSubscription(db: Db, tenantId: number, id: number) {
+export async function findSubscription(db: Db, workspaceId: number, id: number) {
     return db
         .select({
             id: subscriptions.id,
@@ -12,11 +12,11 @@ export async function findSubscription(db: Db, tenantId: number, id: number) {
             paidCents: subscriptions.paidCents
         })
         .from(subscriptions)
-        .where(and(eq(subscriptions.id, id), eq(subscriptions.tenantId, tenantId)))
+        .where(and(eq(subscriptions.id, id), eq(subscriptions.workspaceId, workspaceId)))
         .get();
 }
 
-export async function findSubscriptions(db: Db, tenantId: number) {
+export async function findSubscriptions(db: Db, workspaceId: number) {
     return db
         .select({
             id: subscriptions.id,
@@ -27,30 +27,30 @@ export async function findSubscriptions(db: Db, tenantId: number) {
         })
         .from(subscriptions)
         .innerJoin(plans, eq(plans.id, subscriptions.planId))
-        .where(eq(subscriptions.tenantId, tenantId))
+        .where(eq(subscriptions.workspaceId, workspaceId))
         .orderBy(desc(subscriptions.id));
 }
 
 // How many seats the subscription pays for. Undefined: this workspace has no such subscription.
-export async function findSeatLimit(db: Db, tenantId: number, id: number) {
+export async function findSeatLimit(db: Db, workspaceId: number, id: number) {
     const row = await db
         .select({ seatLimit: plans.seatLimit })
         .from(subscriptions)
         .innerJoin(plans, eq(plans.id, subscriptions.planId))
-        .where(and(eq(subscriptions.id, id), eq(subscriptions.tenantId, tenantId)))
+        .where(and(eq(subscriptions.id, id), eq(subscriptions.workspaceId, workspaceId)))
         .get();
     return row?.seatLimit;
 }
 
 // What "active" means is Billing's to say: not cancelled, and inside the period that was paid.
-export async function isSubscriptionActive(db: Db, tenantId: number, id: number, now: Date) {
+export async function isSubscriptionActive(db: Db, workspaceId: number, id: number, now: Date) {
     const row = await db
         .select({ id: subscriptions.id })
         .from(subscriptions)
         .where(
             and(
                 eq(subscriptions.id, id),
-                eq(subscriptions.tenantId, tenantId),
+                eq(subscriptions.workspaceId, workspaceId),
                 eq(subscriptions.status, "active"),
                 gt(subscriptions.endsAt, now)
             )
@@ -115,7 +115,7 @@ export async function recordCancellation(
 
 export async function findUnannouncedCancellations(db: Db, cancelledBefore: Date, limit: number) {
     return db
-        .select({ tenantId: subscriptions.tenantId, subscriptionId: subscriptions.id })
+        .select({ workspaceId: subscriptions.workspaceId, subscriptionId: subscriptions.id })
         .from(subscriptions)
         .where(
             and(

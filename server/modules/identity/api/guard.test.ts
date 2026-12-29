@@ -5,7 +5,7 @@ import { app } from "#server/entry/http.ts";
 import { openDb } from "#server/db/client.ts";
 import type { AppEnv } from "#server/env.ts";
 import { signSession } from "#server/modules/identity/internal/session.ts";
-import { tenantsUsers } from "#server/modules/identity/schema/index.ts";
+import { workspacesUsers } from "#server/modules/identity/schema/index.ts";
 import { cookieOf, SECRET, send, testEnv } from "#server/test/client.ts";
 import { startTestD1 } from "#server/test/db.ts";
 import { seedWorkspace } from "#server/test/seed.ts";
@@ -58,7 +58,7 @@ test.each(DOORS)("with no session: %s", async (_name, routes, status) => {
 
 test("a forged or expired session is no session", async () => {
     const member = await newOwner();
-    const session = { memberId: member.id, tenantId: member.tenantId };
+    const session = { memberId: member.id, workspaceId: member.workspaceId };
     const forged = await signSession(session, "another-secret", new Date());
     const expired = await signSession(session, SECRET, new Date("2020-01-01T00:00:00Z"));
     expect((await me(await cookieOf(member))).status).toBe(200);
@@ -69,10 +69,10 @@ test("a forged or expired session is no session", async () => {
 test("locking or removing a member takes effect at once", async () => {
     const member = await newOwner();
     const cookie = await cookieOf(member);
-    const row = eq(tenantsUsers.id, member.id);
-    await db.update(tenantsUsers).set({ lockedAt: new Date() }).where(row);
+    const row = eq(workspacesUsers.id, member.id);
+    await db.update(workspacesUsers).set({ lockedAt: new Date() }).where(row);
     expect((await me(cookie)).status).toBe(403);
-    await db.delete(tenantsUsers).where(row);
+    await db.delete(workspacesUsers).where(row);
     expect((await me(cookie)).status).toBe(401);
 });
 

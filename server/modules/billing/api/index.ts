@@ -13,6 +13,7 @@ export {
 } from "#server/modules/billing/internal/subscription-repo.ts";
 
 export { announceCancellations } from "#server/modules/billing/usecase/announce-cancellations/index.ts";
+export { payRefunds } from "#server/modules/billing/usecase/pay-refunds/index.ts";
 
 export const billingRouter = new Hono<AppEnv>()
     .get("/", signedIn(), listSubscriptionsHandler)

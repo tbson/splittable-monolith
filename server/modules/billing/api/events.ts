@@ -2,6 +2,6 @@
 // It carries ids, not data, because a message may arrive late.
 export type SubscriptionCancelled = {
     type: "subscription.cancelled";
-    tenantId: number;
+    workspaceId: number;
     subscriptionId: number;
 };

@@ -54,8 +54,8 @@ export async function signIn(
             return { error: decision.error };
         case "accepted": {
             await recordSuccess(db, decision.credentialId);
-            const { id, tenantId } = decision.member;
-            return { token: await signSession({ memberId: id, tenantId }, sessionSecret, now) };
+            const { id, workspaceId } = decision.member;
+            return { token: await signSession({ memberId: id, workspaceId }, sessionSecret, now) };
         }
     }
 }

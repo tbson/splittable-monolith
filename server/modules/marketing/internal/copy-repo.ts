@@ -7,7 +7,7 @@ export type MarketingCopy = {
     campaigns: { key: string; subject: string; body: string }[];
     sends: {
         campaignKey: string;
-        tenantId: number;
+        workspaceId: number;
         subscriptionId: number;
         sentAt: Date | null;
         createdAt: Date;
@@ -23,7 +23,7 @@ export async function exportCopy(db: Db): Promise<MarketingCopy> {
         db
             .select({
                 campaignKey: campaigns.key,
-                tenantId: campaignSends.tenantId,
+                workspaceId: campaignSends.workspaceId,
                 subscriptionId: campaignSends.subscriptionId,
                 sentAt: campaignSends.sentAt,
                 createdAt: campaignSends.createdAt

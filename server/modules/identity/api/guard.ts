@@ -26,13 +26,13 @@ export const guard: MiddlewareHandler<AppEnv> = async (c, next) => {
     // The browser sends the cookie by itself, so the request must prove it comes from our pages.
     if (!(await isFromOwnPages(c))) return ErrUtil.json(c, { error: ErrUtil.OTHER_SITE }, 403);
 
-    const member = await findMember(openDb(c.env.DB), session.tenantId, session.memberId);
+    const member = await findMember(openDb(c.env.DB), session.workspaceId, session.memberId);
     if (!member) return ErrUtil.json(c, { error: ErrUtil.NOT_SIGNED_IN }, 401); // removed since
     if (member.lockedAt) return ErrUtil.json(c, { error: ErrUtil.LOCKED }, 403);
     if (access.has("owner") && member.role !== "OWNER") {
         return ErrUtil.json(c, { error: ErrUtil.FORBIDDEN }, 403);
     }
-    c.set("member", { id: member.id, tenantId: member.tenantId, role: member.role });
+    c.set("member", { id: member.id, workspaceId: member.workspaceId, role: member.role });
     await next();
 };
 

@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "6e6127be-15d1-46d2-b715-cd3e17a477ff",
+  "id": "e381f5f0-b18e-46af-ab87-f294a8974dc3",
   "prevId": "4c56c0e3-2aee-4ce5-9ba1-b88d4bdc3857",
   "tables": {
     "invoices": {
@@ -255,8 +255,8 @@
           "notNull": true,
           "autoincrement": true
         },
-        "tenant_id": {
-          "name": "tenant_id",
+        "workspace_id": {
+          "name": "workspace_id",
           "type": "integer",
           "primaryKey": false,
           "notNull": true,
@@ -321,10 +321,10 @@
         }
       },
       "indexes": {
-        "subscriptions_tenant_idx": {
-          "name": "subscriptions_tenant_idx",
+        "subscriptions_workspace_idx": {
+          "name": "subscriptions_workspace_idx",
           "columns": [
-            "tenant_id"
+            "workspace_id"
           ],
           "isUnique": false
         },
@@ -338,12 +338,12 @@
         }
       },
       "foreignKeys": {
-        "subscriptions_tenant_id_tenants_id_fk": {
-          "name": "subscriptions_tenant_id_tenants_id_fk",
+        "subscriptions_workspace_id_workspaces_id_fk": {
+          "name": "subscriptions_workspace_id_workspaces_id_fk",
           "tableFrom": "subscriptions",
-          "tableTo": "tenants",
+          "tableTo": "workspaces",
           "columnsFrom": [
-            "tenant_id"
+            "workspace_id"
           ],
           "columnsTo": [
             "id"
@@ -462,154 +462,6 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
-    "tenants": {
-      "name": "tenants",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "integer",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": true
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(unixepoch('subsec') * 1000)"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
-    "tenants_users": {
-      "name": "tenants_users",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "integer",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": true
-        },
-        "tenant_id": {
-          "name": "tenant_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "role": {
-          "name": "role",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "is_primary": {
-          "name": "is_primary",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "locked_at": {
-          "name": "locked_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(unixepoch('subsec') * 1000)"
-        }
-      },
-      "indexes": {
-        "tenants_users_user_idx": {
-          "name": "tenants_users_user_idx",
-          "columns": [
-            "user_id"
-          ],
-          "isUnique": false
-        },
-        "tenants_users_primary_key": {
-          "name": "tenants_users_primary_key",
-          "columns": [
-            "user_id"
-          ],
-          "isUnique": true,
-          "where": "\"tenants_users\".\"is_primary\" = 1"
-        },
-        "tenants_users_tenant_id_user_id_key": {
-          "name": "tenants_users_tenant_id_user_id_key",
-          "columns": [
-            "tenant_id",
-            "user_id"
-          ],
-          "isUnique": true
-        }
-      },
-      "foreignKeys": {
-        "tenants_users_tenant_id_tenants_id_fk": {
-          "name": "tenants_users_tenant_id_tenants_id_fk",
-          "tableFrom": "tenants_users",
-          "tableTo": "tenants",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "tenants_users_user_id_users_id_fk": {
-          "name": "tenants_users_user_id_users_id_fk",
-          "tableFrom": "tenants_users",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {
-        "tenants_users_role_check": {
-          "name": "tenants_users_role_check",
-          "value": "\"tenants_users\".\"role\" in ('OWNER', 'USER')"
-        }
-      }
-    },
     "users": {
       "name": "users",
       "columns": {
@@ -655,6 +507,154 @@
         }
       }
     },
+    "workspaces": {
+      "name": "workspaces",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(unixepoch('subsec') * 1000)"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "workspaces_users": {
+      "name": "workspaces_users",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "workspace_id": {
+          "name": "workspace_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "role": {
+          "name": "role",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "is_primary": {
+          "name": "is_primary",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "locked_at": {
+          "name": "locked_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(unixepoch('subsec') * 1000)"
+        }
+      },
+      "indexes": {
+        "workspaces_users_user_idx": {
+          "name": "workspaces_users_user_idx",
+          "columns": [
+            "user_id"
+          ],
+          "isUnique": false
+        },
+        "workspaces_users_primary_key": {
+          "name": "workspaces_users_primary_key",
+          "columns": [
+            "user_id"
+          ],
+          "isUnique": true,
+          "where": "\"workspaces_users\".\"is_primary\" = 1"
+        },
+        "workspaces_users_workspace_id_user_id_key": {
+          "name": "workspaces_users_workspace_id_user_id_key",
+          "columns": [
+            "workspace_id",
+            "user_id"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "workspaces_users_workspace_id_workspaces_id_fk": {
+          "name": "workspaces_users_workspace_id_workspaces_id_fk",
+          "tableFrom": "workspaces_users",
+          "tableTo": "workspaces",
+          "columnsFrom": [
+            "workspace_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "workspaces_users_user_id_users_id_fk": {
+          "name": "workspaces_users_user_id_users_id_fk",
+          "tableFrom": "workspaces_users",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "workspaces_users_role_check": {
+          "name": "workspaces_users_role_check",
+          "value": "\"workspaces_users\".\"role\" in ('OWNER', 'USER')"
+        }
+      }
+    },
     "campaign_sends": {
       "name": "campaign_sends",
       "columns": {
@@ -672,8 +672,8 @@
           "notNull": true,
           "autoincrement": false
         },
-        "tenant_id": {
-          "name": "tenant_id",
+        "workspace_id": {
+          "name": "workspace_id",
           "type": "integer",
           "primaryKey": false,
           "notNull": true,
@@ -703,10 +703,10 @@
         }
       },
       "indexes": {
-        "campaign_sends_tenant_idx": {
-          "name": "campaign_sends_tenant_idx",
+        "campaign_sends_workspace_idx": {
+          "name": "campaign_sends_workspace_idx",
           "columns": [
-            "tenant_id"
+            "workspace_id"
           ],
           "isUnique": false
         },
@@ -733,6 +733,32 @@
           "tableTo": "campaigns",
           "columnsFrom": [
             "campaign_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "campaign_sends_workspace_id_workspaces_id_fk": {
+          "name": "campaign_sends_workspace_id_workspaces_id_fk",
+          "tableFrom": "campaign_sends",
+          "tableTo": "workspaces",
+          "columnsFrom": [
+            "workspace_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "campaign_sends_subscription_id_subscriptions_id_fk": {
+          "name": "campaign_sends_subscription_id_subscriptions_id_fk",
+          "tableFrom": "campaign_sends",
+          "tableTo": "subscriptions",
+          "columnsFrom": [
+            "subscription_id"
           ],
           "columnsTo": [
             "id"
@@ -891,8 +917,8 @@
           "notNull": true,
           "autoincrement": true
         },
-        "tenant_id": {
-          "name": "tenant_id",
+        "workspace_id": {
+          "name": "workspace_id",
           "type": "integer",
           "primaryKey": false,
           "notNull": true,
@@ -944,21 +970,21 @@
           ],
           "isUnique": true
         },
-        "teams_tenant_idx": {
-          "name": "teams_tenant_idx",
+        "teams_workspace_idx": {
+          "name": "teams_workspace_idx",
           "columns": [
-            "tenant_id"
+            "workspace_id"
           ],
           "isUnique": false
         }
       },
       "foreignKeys": {
-        "teams_tenant_id_tenants_id_fk": {
-          "name": "teams_tenant_id_tenants_id_fk",
+        "teams_workspace_id_workspaces_id_fk": {
+          "name": "teams_workspace_id_workspaces_id_fk",
           "tableFrom": "teams",
-          "tableTo": "tenants",
+          "tableTo": "workspaces",
           "columnsFrom": [
-            "tenant_id"
+            "workspace_id"
           ],
           "columnsTo": [
             "id"

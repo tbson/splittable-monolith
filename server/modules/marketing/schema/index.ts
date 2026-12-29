@@ -22,7 +22,7 @@ export const campaignSends = sqliteTable(
             .notNull()
             .references(() => campaigns.id, { onDelete: "restrict" }),
         // Other modules' rows, as plain numbers: they may be in another database.
-        tenantId: integer("tenant_id").notNull(),
+        workspaceId: integer("workspace_id").notNull(),
         subscriptionId: integer("subscription_id").notNull(),
         sentAt: integer("sent_at", { mode: "timestamp_ms" }),
         createdAt: createdAt()
@@ -30,7 +30,7 @@ export const campaignSends = sqliteTable(
     (t) => [
         // The same event may arrive twice. The second one finds this row.
         unique("campaign_sends_subscription_id_campaign_id_key").on(t.subscriptionId, t.campaignId),
-        index("campaign_sends_tenant_idx").on(t.tenantId),
+        index("campaign_sends_workspace_idx").on(t.workspaceId),
         index("campaign_sends_campaign_idx").on(t.campaignId)
     ]
 );

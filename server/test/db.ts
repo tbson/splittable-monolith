@@ -9,7 +9,7 @@ const MARKETING_MIGRATIONS = new URL("../../marketing/migrations/", import.meta.
 
 // The engine that production uses, in memory, built from the real migration files. A test that needs
 // a new column stays red until its migration exists.
-// Call it once at the top of a test file. Each test makes its own tenant.
+// Call it once at the top of a test file. Each test makes its own workspace.
 export async function startTestD1(): Promise<D1Database> {
     const miniflare = new Miniflare(
         convertV4MiniflareOptions({

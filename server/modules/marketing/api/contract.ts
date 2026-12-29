@@ -8,7 +8,7 @@ export type { MarketingCopy };
 // process or from another Worker, and the caller can't tell.
 export type Marketing = {
     sendWinback(input: Input): Promise<Result>;
-    listSends(tenantId: number): Promise<Send[]>;
+    listSends(workspaceId: number): Promise<Send[]>;
     // Only while Marketing moves.
     exportCopy(): Promise<MarketingCopy>;
     importCopy(copy: MarketingCopy): Promise<void>;

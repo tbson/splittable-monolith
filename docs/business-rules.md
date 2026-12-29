@@ -23,7 +23,7 @@ Paths are inside `server/modules/`.
 |---|---|---|---|---|
 | The refund is prorated by the time left, rounded down to a cent | When computed | Billing | `billing/usecase/cancel-subscription/logic.ts` | |
 | A subscription is cancelled once, and refunded at most once | At every commit | Billing | `recordCancellation`; the unique index `payments_refund_key` | |
-| A refund is paid back through the payment provider | Eventually | Billing | None | It is recorded as `pending`. Paying it isn't built |
+| A refund is paid back through the payment service, once | Eventually | Billing | `billing/usecase/pay-refunds/`, every 5 minutes; the same key on every try | The demo writes the refund to the log |
 
 ## Try to win customers back
 
@@ -70,9 +70,9 @@ Paths are inside `server/modules/`.
 | Rule | Must be true | Module | Enforced in | Status |
 |---|---|---|---|---|
 | A route is closed until it says who may call it | When acting | Identity | `identity/api/guard.ts` | |
-| Nobody reaches another workspace's data | When acting | All | The workspace comes from the session; every query on an id from outside takes `tenantId` | |
+| Nobody reaches another workspace's data | When acting | All | The workspace comes from the session; every query on an id from outside takes `workspaceId` | |
 | An unknown email answers like a wrong password | When acting | Identity | `identity/usecase/sign-in/logic.ts` | |
 | "Locked" is told only to someone with the right password | When acting | Identity | `identity/usecase/sign-in/logic.ts` | |
 | Five wrong passwords in a row, then a wait of 15 minutes | At every commit | Identity | `recordFailure` in `identity/internal/credential-repo.ts`; numbers in `identity/usecase/sign-in/index.ts` | After the wait, one more wrong password starts a new one |
 | A locked or removed person is out at once | When acting | Identity | `identity/api/guard.ts` reads the person on every request | |
-| A person has at most one primary workspace, the one that signing in opens | At every commit | Identity | The unique index `tenants_users_primary_key` | |
+| A person has at most one primary workspace, the one that signing in opens | At every commit | Identity | The unique index `workspaces_users_primary_key` | |

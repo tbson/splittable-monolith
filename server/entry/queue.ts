@@ -10,9 +10,9 @@ async function handle(event: AppEvent, env: Env) {
     const db = openDb(env.DB);
     switch (event.type) {
         case "subscription.cancelled": {
-            const { tenantId, subscriptionId } = event;
-            const to = await findOwnerEmails(db, tenantId);
-            await marketingFor(env, tenantId).sendWinback({ tenantId, subscriptionId, to });
+            const { workspaceId, subscriptionId } = event;
+            const to = await findOwnerEmails(db, workspaceId);
+            await marketingFor(env, workspaceId).sendWinback({ workspaceId, subscriptionId, to });
             // Last, when every listener is done. Until then the sweep announces it again.
             await recordCancellationAnnounced(db, subscriptionId, new Date());
             return;

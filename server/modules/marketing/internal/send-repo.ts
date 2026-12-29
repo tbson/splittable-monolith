@@ -10,7 +10,7 @@ export async function findCampaign(db: Db, key: string) {
         .get();
 }
 
-type NewSend = { campaignId: number; tenantId: number; subscriptionId: number };
+type NewSend = { campaignId: number; workspaceId: number; subscriptionId: number };
 
 // The one row for this subscription and campaign: a new one, or the one already there.
 export async function insertSendOnce(db: Db, send: NewSend) {
@@ -38,7 +38,7 @@ export async function recordSent(db: Db, id: number, now: Date) {
 export type Send = { id: number; subject: string; createdAt: Date; sentAt: Date | null };
 
 // A join is fine here: both tables are Marketing's.
-export async function findSends(db: Db, tenantId: number): Promise<Send[]> {
+export async function findSends(db: Db, workspaceId: number): Promise<Send[]> {
     return db
         .select({
             id: campaignSends.id,
@@ -48,6 +48,6 @@ export async function findSends(db: Db, tenantId: number): Promise<Send[]> {
         })
         .from(campaignSends)
         .innerJoin(campaigns, eq(campaigns.id, campaignSends.campaignId))
-        .where(eq(campaignSends.tenantId, tenantId))
+        .where(eq(campaignSends.workspaceId, workspaceId))
         .orderBy(desc(campaignSends.id));
 }

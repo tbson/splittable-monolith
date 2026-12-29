@@ -18,7 +18,7 @@ for (const { db } of sides) await seedCampaign(db);
 const to = ["owner@acme.test"];
 
 test.each(sides)("$name: an email is sent once, and its workspace sees it", async ({ marketing }) => {
-    const acme = { tenantId: 1, subscriptionId: 11, to };
+    const acme = { workspaceId: 1, subscriptionId: 11, to };
     expect(await marketing.sendWinback(acme)).toBe("sent");
     expect(await marketing.sendWinback(acme)).toBe("already_sent");
     expect(await marketing.listSends(1)).toEqual([
@@ -33,21 +33,21 @@ test.each(sides)("$name: an email is sent once, and its workspace sees it", asyn
 });
 
 test.each(sides)("$name: without an owner to write to, nothing is recorded", async ({ marketing }) => {
-    const input = { tenantId: 3, subscriptionId: 13, to: [] };
+    const input = { workspaceId: 3, subscriptionId: 13, to: [] };
     expect(await marketing.sendWinback(input)).toBe("no_recipient");
     expect(await marketing.listSends(3)).toEqual([]);
 });
 
 test.each(sides)("$name: without the campaign's row it fails, to be tried again", async ({ marketing, db }) => {
     await db.update(campaigns).set({ key: "renamed" });
-    const input = { tenantId: 4, subscriptionId: 14, to };
+    const input = { workspaceId: 4, subscriptionId: 14, to };
     // A function, because the test's line to the Worker throws at once instead of rejecting.
     await expect(async () => marketing.sendWinback(input)).rejects.toThrow("winback");
     await db.update(campaigns).set({ key: "winback" });
 });
 
 test.each(sides)("$name: a copy can be taken in twice, and keeps what was sent", async ({ marketing }) => {
-    const send = { campaignKey: "winback", tenantId: 5, subscriptionId: 15, createdAt: new Date(1000) };
+    const send = { campaignKey: "winback", workspaceId: 5, subscriptionId: 15, createdAt: new Date(1000) };
     const copyWith = (sentAt: Date | null) => ({ campaigns: [], sends: [{ ...send, sentAt }] });
     await marketing.importCopy(copyWith(null));
     await marketing.importCopy(copyWith(new Date(2000)));

@@ -13,13 +13,13 @@ export function testEnv(d1: D1Database): Env {
         EVENTS: fakeQueue().queue,
         SESSION_SECRET: SECRET,
         MARKETING: openMarketing(d1),
-        MARKETING_TENANTS: ""
+        MARKETING_WORKSPACES: ""
     };
 }
 
 // The cookie of someone who has signed in, without the cost of signing in.
-export async function cookieOf({ id, tenantId }: { id: number; tenantId: number }) {
-    return `session=${await signSession({ memberId: id, tenantId }, SECRET, new Date())}`;
+export async function cookieOf({ id, workspaceId }: { id: number; workspaceId: number }) {
+    return `session=${await signSession({ memberId: id, workspaceId }, SECRET, new Date())}`;
 }
 
 type Options = { cookie?: string; body?: unknown; origin?: string; env?: Partial<Env> };

@@ -20,12 +20,12 @@ async function newWorkspace() {
 }
 
 async function newCancellation(cancelledAt: Date) {
-    const { tenantId, subscriptionId } = await newWorkspace();
+    const { workspaceId, subscriptionId } = await newWorkspace();
     await db
         .update(subscriptions)
         .set({ status: "cancelled", cancelledAt })
         .where(eq(subscriptions.id, subscriptionId));
-    return { tenantId, subscriptionId };
+    return { workspaceId, subscriptionId };
 }
 
 async function sweep(now: Date) {
@@ -53,7 +53,7 @@ test("the sweep announces what nobody finished, oldest first, until it is record
 });
 
 test("a queue that is down doesn't fail the cancellation, and the sweep makes up for it", async () => {
-    const { owner, tenantId, subscriptionId } = await newWorkspace();
+    const { owner, workspaceId, subscriptionId } = await newWorkspace();
     const errorLog = vi.spyOn(console, "error").mockImplementation(() => {});
     const down = {
         send: async () => {
@@ -69,7 +69,7 @@ test("a queue that is down doesn't fail the cancellation, and the sweep makes up
     const later = new Date(Date.now() + 2 * MINUTE);
     expect(await sweep(later)).toContainEqual({
         type: "subscription.cancelled",
-        tenantId,
+        workspaceId,
         subscriptionId
     });
 });

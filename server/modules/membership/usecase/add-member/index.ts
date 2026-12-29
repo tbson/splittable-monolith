@@ -18,19 +18,19 @@ export type Result =
 
 export async function addMember(
     db: Db,
-    tenantId: number,
+    workspaceId: number,
     { id, email }: Params & Body,
     now: Date
 ): Promise<Result> {
-    const team = await findTeam(db, tenantId, id);
+    const team = await findTeam(db, workspaceId, id);
     if (!team) return { error: "not_found" };
-    const userId = await findUserIdByEmail(db, tenantId, email);
+    const userId = await findUserIdByEmail(db, workspaceId, email);
     if (userId === undefined) return { error: "not_in_workspace" };
 
     // Billing answers as of now. If the subscription ends before the write below, this person
     // still gets in: the business accepts that, so the two modules can stay apart.
     const { subscriptionId } = team;
-    const subscriptionActive = await isSubscriptionActive(db, tenantId, subscriptionId, now);
+    const subscriptionActive = await isSubscriptionActive(db, workspaceId, subscriptionId, now);
     const alreadyMember = await isMember(db, team.id, userId);
 
     const decision = decide({ subscriptionActive, alreadyMember });
@@ -55,7 +55,7 @@ export async function addMember(
 export async function addMemberHandler(
     c: Context<AppEnv, string, { out: { param: Params; json: Body } }>
 ) {
-    const { tenantId } = c.get("member")!; // owner()
+    const { workspaceId } = c.get("member")!; // owner()
     const input = { ...c.req.valid("param"), ...c.req.valid("json") };
-    return present(c, await addMember(openDb(c.env.DB), tenantId, input, new Date()));
+    return present(c, await addMember(openDb(c.env.DB), workspaceId, input, new Date()));
 }

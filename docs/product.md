@@ -1,0 +1,66 @@
+# The product
+
+A team workspace sold by subscription. A company gets a **workspace**, pays for a **subscription** to a plan, and puts its people into the **team** that the subscription pays for. When it cancels, it gets back the money for the unused days, and its owners get one email that invites them to come back: the win-back email.
+
+It is small on purpose. It holds what the book *The Splittable Monolith* explains, and the list at the end says what is missing.
+
+## Words
+
+| Word | Meaning |
+|---|---|
+| Workspace | One customer's space. Every row belongs to one, and `workspaceId` says which |
+| Workspace member | A person who can sign in to a workspace, as `OWNER` or `USER` (`workspaces_users`). In the Identity module and in `c.get("member")`, "member" means this |
+| Team member | A person in a team (`members`). In the Membership module, "member" means this |
+| Seat | A place for one person in a team. A plan says how many there are |
+
+An owner decides about money and people: only an owner cancels the subscription, adds people to a team or sees the emails that were sent. Any workspace member may see the subscription, the teams and who is in them, and may create a team.
+
+`bun run db:seed` creates two workspaces: Acme (`owner@acme.test`, `user@acme.test`) and Globex (`owner@globex.test`).
+
+## Modules
+
+| Module | Responsible for | Tables | Asks |
+|---|---|---|---|
+| Identity | Who a person is, where they belong, what they may do | `workspaces`, `users`, `workspaces_users`, `password_credentials` | Nobody |
+| Billing | What a customer pays, owes and gets back | `plans`, `subscriptions`, `invoices`, `payments` | Identity: who is calling |
+| Membership | Teams, the people in them, the limit on their number | `teams`, `members` | Identity: who is calling, is this person in the workspace. Billing: is the subscription active, how many seats |
+| Marketing | The emails that try to win a customer back | `campaigns`, `campaign_sends` | Nobody. `server/entry/` asks Identity and passes the answer on, so Marketing can run as a Worker of its own (`marketing/`) |
+
+Billing announces `subscription.cancelled` and doesn't know who listens. `server/entry/queue.ts` hands it to Marketing. `bun run graph` draws these dependencies from the code.
+
+## Tables
+
+An arrow is a foreign key, from the row that holds the id to the row that the id names. Red arrows cross from one module to another. Ids, dates and a few small columns are left out. The drawing shows `main`: on this branch, `campaign_sends` keeps the ids of the workspace and the subscription as plain numbers, without a foreign key.
+
+![The 12 tables in four modules, with the foreign keys between them](erd.svg)
+
+## Features
+
+| Feature | Route or trigger | Use case |
+|---|---|---|
+| Sign in, with a wait after five wrong passwords | `POST /api/identity/sign-in` | `identity/usecase/sign-in` |
+| Sign out | `POST /api/identity/sign-out` | `identity/usecase/sign-out` |
+| Who am I | `GET /api/identity/me` | `identity/usecase/who-am-i` |
+| See the subscriptions | `GET /api/subscriptions` | `billing/usecase/list-subscriptions` |
+| Cancel a subscription | `POST /api/subscriptions/:id/cancel` | `billing/usecase/cancel-subscription` |
+| Pay the refund | Every 5 minutes | `billing/usecase/pay-refunds` |
+| Announce again what was missed | Every 5 minutes | `billing/usecase/announce-cancellations` |
+| Send the win-back email | The event `subscription.cancelled` | `marketing/usecase/send-winback` |
+| See the emails that were sent | `GET /api/campaign-sends` | `listSends` in `marketing/api`, called by `server/entry/campaign-sends.ts` |
+| See the teams, create one | `GET`, `POST /api/teams` | `membership/usecase/list-teams`, `create-team` |
+| See a team's members, add one | `GET`, `POST /api/teams/:id/members` | `membership/usecase/list-members`, `add-member` |
+
+The payment service and the email service (`server/external/`) are demos: they write to the log. No money moves, and no email is sent.
+
+Every rule, and where it is enforced: [business-rules.md](business-rules.md).
+
+## Not built
+
+The book discusses these, but they aren't in this repository:
+
+- Signing up, and resetting a password.
+- Buying a subscription, paying for a new team (`teams.status`), and changing a plan.
+- Creating an invoice. The table and its rule exist.
+- Inviting people by email (`invitations`).
+- Setting up a workspace in several steps (`setups`).
+- Trying a failed payment again for days, then locking the team (`dunning_runs`).
