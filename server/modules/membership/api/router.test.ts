@@ -1,9 +1,7 @@
-import { eq } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import { expect, test } from "vitest";
 import { openDb } from "#server/db/client.ts";
-import { subscriptions } from "#server/modules/billing/schema/index.ts";
 import { insertMember } from "#server/modules/membership/internal/team-repo.ts";
-import { members, teams } from "#server/modules/membership/schema/index.ts";
 import { cookieOf, send } from "#server/test/client.ts";
 import { startTestD1 } from "#server/test/db.ts";
 import { seedMember, seedWorkspace } from "#server/test/seed.ts";
@@ -57,22 +55,29 @@ async function newTeam(memberCount = 0) {
 
 // The invariant, read from the rows: the counter tells the truth.
 async function countMembers(teamId: number) {
-    const rows = await db.select().from(members).where(eq(members.teamId, teamId));
-    const team = await db.select().from(teams).where(eq(teams.id, teamId)).get();
-    expect(team?.memberCount).toBe(rows.length);
-    return rows.length;
+    const { counter, rows } = await db.get<{ counter: number; rows: number }>(sql`
+        SELECT member_count AS counter,
+               (SELECT count(*) FROM members WHERE team_id = teams.id) AS "rows"
+        FROM teams
+        WHERE id = ${teamId}
+    `);
+    expect(counter).toBe(rows);
+    return rows;
 }
 
 async function cancelSubscription(id: number) {
-    await db
-        .update(subscriptions)
-        .set({ status: "cancelled", cancelledAt: new Date() })
-        .where(eq(subscriptions.id, id));
+    await db.run(sql`
+        UPDATE subscriptions SET status = 'cancelled', cancelled_at = ${Date.now()} WHERE id = ${id}
+    `);
 }
 
 test("a new team copies its limit from the plan, and starts empty", async () => {
     const { teamId } = await newTeam();
-    const team = await db.select().from(teams).where(eq(teams.id, teamId)).get();
+    const team = await db.get(sql`
+        SELECT name, member_limit AS memberLimit, member_count AS memberCount
+        FROM teams
+        WHERE id = ${teamId}
+    `);
     expect(team).toMatchObject({ name: "Design", memberLimit: 5, memberCount: 0 });
 });
 
@@ -170,10 +175,9 @@ test("a team whose subscription has ended doesn't grow", async () => {
 
     // Not cancelled, but the paid period is over.
     const expired = await newTeam();
-    await db
-        .update(subscriptions)
-        .set({ endsAt: new Date(Date.now() - 1000) })
-        .where(eq(subscriptions.id, expired.subscriptionId));
+    await db.run(sql`
+        UPDATE subscriptions SET ends_at = ${Date.now() - 1000} WHERE id = ${expired.subscriptionId}
+    `);
     const person = await expired.newPerson();
     expect((await addMemberAs(expired.owner, expired.teamId, person.email)).status).toBe(403);
 });

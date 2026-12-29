@@ -1,8 +1,7 @@
-import { eq } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import { expect, test, vi } from "vitest";
 import { openDb } from "#server/db/client.ts";
 import type { AppEvent } from "#server/env.ts";
-import { subscriptions } from "#server/modules/billing/schema/index.ts";
 import { cookieOf, send } from "#server/test/client.ts";
 import { startTestD1 } from "#server/test/db.ts";
 import { fakeQueue } from "#server/test/queue.ts";
@@ -21,10 +20,10 @@ async function newWorkspace() {
 
 async function newCancellation(cancelledAt: Date) {
     const { workspaceId, subscriptionId } = await newWorkspace();
-    await db
-        .update(subscriptions)
-        .set({ status: "cancelled", cancelledAt })
-        .where(eq(subscriptions.id, subscriptionId));
+    await db.run(sql`
+        UPDATE subscriptions SET status = 'cancelled', cancelled_at = ${cancelledAt.getTime()}
+        WHERE id = ${subscriptionId}
+    `);
     return { workspaceId, subscriptionId };
 }
 

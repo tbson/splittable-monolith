@@ -1,8 +1,7 @@
-import { eq } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import { expect, test } from "vitest";
 import { openDb } from "#server/db/client.ts";
 import { recordCancellation } from "#server/modules/billing/internal/subscription-repo.ts";
-import { invoices, payments, subscriptions } from "#server/modules/billing/schema/index.ts";
 import { cancelSubscription } from "#server/modules/billing/usecase/cancel-subscription/index.ts";
 import { cookieOf, send } from "#server/test/client.ts";
 import { startTestD1 } from "#server/test/db.ts";
@@ -23,12 +22,18 @@ async function cancelAs(member: { id: number; workspaceId: number }, id: number 
 }
 
 function refundsOf(id: number) {
-    return db.select().from(payments).where(eq(payments.subscriptionId, id));
+    return db.all(sql`
+        SELECT kind, amount_cents AS amountCents, status, provider_ref AS providerRef
+        FROM payments
+        WHERE subscription_id = ${id}
+    `);
 }
 
 async function statusOf(id: number) {
-    const row = await db.select().from(subscriptions).where(eq(subscriptions.id, id)).get();
-    return row?.status;
+    const row = await db.get<{ status: string }>(sql`
+        SELECT status FROM subscriptions WHERE id = ${id}
+    `);
+    return row.status;
 }
 
 test("an owner cancels, and the unused days wait to be refunded", async () => {
@@ -47,19 +52,20 @@ test("an owner cancels, and the unused days wait to be refunded", async () => {
 // The whole use case on a real database, at a date the test chooses. That is why it takes `now`.
 test("halfway through the period, exactly half of the money goes back", async () => {
     const { workspaceId, subscriptionId: id } = await newWorkspace();
-    const { startsAt, endsAt } = (await db
-        .select()
-        .from(subscriptions)
-        .where(eq(subscriptions.id, id))
-        .get())!;
-    const halfway = new Date((startsAt.getTime() + endsAt.getTime()) / 2);
+    const { middle } = await db.get<{ middle: number }>(sql`
+        SELECT (starts_at + ends_at) / 2 AS middle FROM subscriptions WHERE id = ${id}
+    `);
+    const halfway = new Date(middle);
     expect(await cancelSubscription(db, workspaceId, { id }, halfway)).toEqual({ refundCents: 1500 });
     expect(await refundsOf(id)).toMatchObject([{ status: "pending", amountCents: 1500 }]);
 });
 
 test("an unpaid invoice stops the cancellation, and nothing is written", async () => {
     const { owner, subscriptionId } = await newWorkspace();
-    await db.insert(invoices).values({ subscriptionId, amountCents: 500, status: "unpaid" });
+    await db.run(sql`
+        INSERT INTO invoices (subscription_id, amount_cents, status)
+        VALUES (${subscriptionId}, 500, 'unpaid')
+    `);
     const res = await cancelAs(owner, subscriptionId);
     expect(res.status).toBe(409);
     expect(await res.json()).toMatchObject({ error: "unpaid_invoice" });
@@ -69,7 +75,10 @@ test("an unpaid invoice stops the cancellation, and nothing is written", async (
 
 test("a paid invoice doesn't stop it", async () => {
     const { owner, subscriptionId } = await newWorkspace();
-    await db.insert(invoices).values({ subscriptionId, amountCents: 500, status: "paid" });
+    await db.run(sql`
+        INSERT INTO invoices (subscription_id, amount_cents, status)
+        VALUES (${subscriptionId}, 500, 'paid')
+    `);
     expect((await cancelAs(owner, subscriptionId)).status).toBe(200);
 });
 

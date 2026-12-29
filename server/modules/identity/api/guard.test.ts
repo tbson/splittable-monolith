@@ -1,11 +1,10 @@
-import { eq } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import { type Context, Hono } from "hono";
 import { expect, test } from "vitest";
 import { app } from "#server/entry/http.ts";
 import { openDb } from "#server/db/client.ts";
 import type { AppEnv } from "#server/env.ts";
 import { signSession } from "#server/modules/identity/internal/session.ts";
-import { workspacesUsers } from "#server/modules/identity/schema/index.ts";
 import { cookieOf, SECRET, send, testEnv } from "#server/test/client.ts";
 import { startTestD1 } from "#server/test/db.ts";
 import { seedWorkspace } from "#server/test/seed.ts";
@@ -69,10 +68,9 @@ test("a forged or expired session is no session", async () => {
 test("locking or removing a member takes effect at once", async () => {
     const member = await newOwner();
     const cookie = await cookieOf(member);
-    const row = eq(workspacesUsers.id, member.id);
-    await db.update(workspacesUsers).set({ lockedAt: new Date() }).where(row);
+    await db.run(sql`UPDATE workspaces_users SET locked_at = ${Date.now()} WHERE id = ${member.id}`);
     expect((await me(cookie)).status).toBe(403);
-    await db.delete(workspacesUsers).where(row);
+    await db.run(sql`DELETE FROM workspaces_users WHERE id = ${member.id}`);
     expect((await me(cookie)).status).toBe(401);
 });
 

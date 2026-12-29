@@ -1,7 +1,6 @@
-import { eq } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import { expect, test } from "vitest";
 import { openDb } from "#server/db/client.ts";
-import { subscriptions } from "#server/modules/billing/schema/index.ts";
 import { startTestD1 } from "#server/test/db.ts";
 import { seedWorkspace } from "#server/test/seed.ts";
 import { findSeatLimit, isSubscriptionActive } from "./index.ts";
@@ -26,13 +25,11 @@ test("another workspace's subscription is unknown, and never active", async () =
 
 test("a subscription is active until the moment its period ends", async () => {
     const { workspaceId, subscriptionId } = acme;
-    const row = await db
-        .select()
-        .from(subscriptions)
-        .where(eq(subscriptions.id, subscriptionId))
-        .get();
-    const end = row!.endsAt;
-    const justBefore = new Date(end.getTime() - 1);
+    const { endsAt } = await db.get<{ endsAt: number }>(sql`
+        SELECT ends_at AS endsAt FROM subscriptions WHERE id = ${subscriptionId}
+    `);
+    const end = new Date(endsAt);
+    const justBefore = new Date(endsAt - 1);
     expect(await isSubscriptionActive(db, workspaceId, subscriptionId, justBefore)).toBe(true);
     expect(await isSubscriptionActive(db, workspaceId, subscriptionId, end)).toBe(false);
 });

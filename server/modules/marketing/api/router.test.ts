@@ -1,6 +1,6 @@
+import { sql } from "drizzle-orm";
 import { expect, test, vi } from "vitest";
 import { openDb } from "#server/db/client.ts";
-import { campaigns } from "#server/modules/marketing/schema/index.ts";
 import { cookieOf, send } from "#server/test/client.ts";
 import { startTestD1 } from "#server/test/db.ts";
 import { seedMember, seedWorkspace } from "#server/test/seed.ts";
@@ -44,6 +44,6 @@ test("someone who isn't an owner is refused", async () => {
 test("without the campaign's row, the event fails and is tried again later", async () => {
     const empty = openDb(await startTestD1());
     const workspace = await seedWorkspace(empty, "Hooli", "owner@hooli.test");
-    await empty.delete(campaigns);
+    await empty.run(sql`DELETE FROM campaigns`);
     await expect(sendWinback(empty, workspace, new Date())).rejects.toThrow("winback");
 });

@@ -1,7 +1,6 @@
-import { eq } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import { beforeEach, expect, test, vi } from "vitest";
 import { openDb } from "#server/db/client.ts";
-import { payments } from "#server/modules/billing/schema/index.ts";
 import { cookieOf, send } from "#server/test/client.ts";
 import { startTestD1 } from "#server/test/db.ts";
 import { seedWorkspace } from "#server/test/seed.ts";
@@ -30,11 +29,17 @@ async function newRefund() {
     const cookie = await cookieOf(owner);
     const res = await send(d1, "POST", `/api/subscriptions/${subscriptionId}/cancel`, { cookie });
     expect(res.status).toBe(200);
-    return (await refundOf(subscriptionId))!;
+    return refundOf(subscriptionId);
 }
 
+type Payment = { id: number; subscriptionId: number; amountCents: number };
 function refundOf(subscriptionId: number) {
-    return db.select().from(payments).where(eq(payments.subscriptionId, subscriptionId)).get();
+    return db.get<Payment>(sql`
+        SELECT id, subscription_id AS subscriptionId, kind, amount_cents AS amountCents, status,
+               provider_ref AS providerRef
+        FROM payments
+        WHERE subscription_id = ${subscriptionId}
+    `);
 }
 
 test("a recorded refund is paid once, and keeps the payment service's id", async () => {
@@ -76,9 +81,10 @@ test("a refund that fails stays pending for the next run, and doesn't stop the o
 
 test("a charge is never paid back by mistake", async () => {
     const { subscriptionId } = await seedWorkspace(db, "Charged", "owner@charged.test");
-    await db
-        .insert(payments)
-        .values({ subscriptionId, kind: "charge", amountCents: 3000, status: "pending" });
+    await db.run(sql`
+        INSERT INTO payments (subscription_id, kind, amount_cents, status)
+        VALUES (${subscriptionId}, 'charge', 3000, 'pending')
+    `);
     await payRefunds(db);
     expect(refundsSent()).toEqual([]);
     expect(await refundOf(subscriptionId)).toMatchObject({ kind: "charge", status: "pending" });

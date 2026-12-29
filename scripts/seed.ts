@@ -1,8 +1,8 @@
 // Two workspaces in the local database, to sign in to and to try to look from one into the other.
 // Usage: bun run db:seed (after db:migrate)
+import { sql } from "drizzle-orm";
 import { convertV4MiniflareOptions, Miniflare } from "miniflare";
 import { openDb } from "#server/db/client.ts";
-import { users } from "#server/modules/identity/schema/index.ts";
 import { addMember } from "#server/modules/membership/usecase/add-member/index.ts";
 import { createTeam } from "#server/modules/membership/usecase/create-team/index.ts";
 import { PASSWORD, seedCampaign, seedMember, seedWorkspace } from "#server/test/seed.ts";
@@ -20,7 +20,7 @@ const miniflare = new Miniflare(
 try {
     const db = openDb((await miniflare.getD1Database("DB")) as unknown as D1Database);
     await seedCampaign(db); // also for a database that was seeded before campaigns existed
-    if (await db.select().from(users).get()) {
+    if (await db.get(sql`SELECT id FROM users LIMIT 1`)) {
         console.log("The database already has people in it, so none were added.");
     } else {
         const acme = await seedWorkspace(db, "Acme", "owner@acme.test");
