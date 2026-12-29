@@ -8,7 +8,9 @@ import { expect, test } from "vitest";
 // reason why no row is lost.
 const REVIEWED_DROPS: Record<string, string> = {
     "0004_campaigns.sql: campaign_sends":
-        "rebuild; no table references it, and a table with rows in it is refused, not emptied"
+        "rebuild; no table references it, and a table with rows in it is refused, not emptied",
+    "0006_marketing-without-foreign-keys.sql: campaign_sends":
+        "rebuild; no table references it, and every column is copied"
 };
 
 const droppedTables = (sql: string) =>
