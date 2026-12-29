@@ -15,11 +15,15 @@ export type Result =
     | { refundCents: number }
     | ErrOf<"not_found" | "already_cancelled" | "unpaid_invoice">;
 
+// What a test may replace, to step in between the read and the write. Everyone else leaves it out.
+const deps = { findSubscription };
+
 export async function cancelSubscription(
     db: Db,
     workspaceId: number,
     { id }: Input,
-    now: Date
+    now: Date,
+    { findSubscription } = deps
 ): Promise<Result> {
     const subscription = await findSubscription(db, workspaceId, id);
     if (!subscription) return { error: "not_found" };

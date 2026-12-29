@@ -10,11 +10,15 @@ import {
 export type Input = { workspaceId: number; subscriptionId: number; to: string[] };
 export type Result = "sent" | "already_sent" | "no_recipient";
 
+// What a test may replace: the call to a system that we don't own. Everyone else leaves it out.
+const deps = { sendEmail };
+
 // Started by an event, which may arrive more than once, so it must be safe to repeat.
 export async function sendWinback(
     db: Db,
     { workspaceId, subscriptionId, to }: Input,
-    now: Date
+    now: Date,
+    { sendEmail } = deps
 ): Promise<Result> {
     if (to.length === 0) return "no_recipient";
 
