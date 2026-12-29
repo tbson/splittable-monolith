@@ -3,6 +3,7 @@ import { expect, test } from "vitest";
 import { openDb } from "#server/db/client.ts";
 import { recordCancellation } from "#server/modules/billing/internal/subscription-repo.ts";
 import { invoices, payments, subscriptions } from "#server/modules/billing/schema/index.ts";
+import { cancelSubscription } from "#server/modules/billing/usecase/cancel-subscription/index.ts";
 import { cookieOf, send } from "#server/test/client.ts";
 import { startTestD1 } from "#server/test/db.ts";
 import { seedMember, seedWorkspace } from "#server/test/seed.ts";
@@ -41,6 +42,19 @@ test("an owner cancels, and the unused days wait to be refunded", async () => {
     expect(await refundsOf(subscriptionId)).toMatchObject([
         { kind: "refund", status: "pending", amountCents: refundCents, providerRef: null }
     ]);
+});
+
+// The whole use case on a real database, at a date the test chooses. That is why it takes `now`.
+test("halfway through the period, exactly half of the money goes back", async () => {
+    const { workspaceId, subscriptionId: id } = await newWorkspace();
+    const { startsAt, endsAt } = (await db
+        .select()
+        .from(subscriptions)
+        .where(eq(subscriptions.id, id))
+        .get())!;
+    const halfway = new Date((startsAt.getTime() + endsAt.getTime()) / 2);
+    expect(await cancelSubscription(db, workspaceId, { id }, halfway)).toEqual({ refundCents: 1500 });
+    expect(await refundsOf(id)).toMatchObject([{ status: "pending", amountCents: 1500 }]);
 });
 
 test("an unpaid invoice stops the cancellation, and nothing is written", async () => {
