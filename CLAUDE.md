@@ -8,7 +8,7 @@ The code of a book. A reader must be able to follow every file, so keep it small
 
 - `schema/`: Drizzle tables. May import another module's `schema/`, only to declare a foreign key.
 - `core/`: Pure rules that several use cases of the module share.
-- `internal/`: Queries. The only place that queries.
+- `internal/`: Queries. The only place that queries, and only the module's own tables.
 - `usecase/<name>/`: `index.ts` (the shell and its handler, and the types it takes and returns), `vldt.ts` (the shape of the input), `pres.ts` (the result as a response), and `logic.ts` when there are rules. Never imports another use case.
 - `api/`: The door. The only folder that other modules and `server/entry/` may import.
 
@@ -55,6 +55,14 @@ A module is named after a domain or an activity (Billing), a table after things 
 ## Business rules
 
 Read `docs/business-rules.md` before you add or change a rule, and update it in the same commit. Never invent a rule: ask.
+
+## Queries
+
+- Write plain SQL in Drizzle's `` sql`...` ``, with `db.all`, `db.get` and `db.run`. Drizzle's query builder isn't used, so a reader needs to know only SQL. Drizzle describes the tables and generates the migrations.
+- Each `${value}` is sent as a parameter. Never build SQL from strings, and never use `sql.raw`.
+- Several statements that belong together go through `batch` in `server/db/client.ts`: all or none.
+- The compiler doesn't check SQL, so every query needs a test that runs it.
+- Dates are milliseconds in the database: pass `now.getTime()`, and turn a result back with `new Date(...)`.
 
 ## Database changes
 

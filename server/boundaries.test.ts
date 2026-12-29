@@ -14,7 +14,7 @@ import {
 //
 //   schema/     tables. May import any module's schema/, to declare a foreign key.
 //   core/       pure rules that several use cases of the module share.
-//   internal/   the only place that queries.
+//   internal/   the only place that queries, in SQL that names only the module's own tables.
 //   usecase/    one folder per use case. Never imports another use case, a table or drizzle.
 //   api/        the module's door: the only folder that others may import.
 //
@@ -67,8 +67,28 @@ function isCore(path: string) {
     return place?.layer === "core" || (place?.layer === "usecase" && basename(path) === "logic.ts");
 }
 
+// Which module owns each table, read from the schema folders.
+function tableOwners(files: Files) {
+    const owners = new Map<string, string>();
+    for (const [path, source] of files) {
+        const place = placeOf(path);
+        if (place?.layer !== "schema") continue;
+        for (const m of source.matchAll(/\bsqliteTable\(\s*"(\w+)"/g)) owners.set(m[1]!, place.module);
+    }
+    return owners;
+}
+
+// Every word inside sql`...`, without the ${values}. A query names its tables in plain text, so no
+// import shows that it reads another module's table.
+function wordsInSql(code: string) {
+    return [...code.matchAll(/\bsql(?:<[^`]*>)?`([^`]*)`/g)].flatMap(
+        (m) => m[1]!.replace(/\$\{[^}]*\}/g, " ").match(/\w+/g) ?? []
+    );
+}
+
 function violations(files: Files): string[] {
     const found: string[] = [];
+    const owners = tableOwners(files);
     for (const [path, source] of files) {
         const code = withoutComments(source);
         const from = placeOf(path);
@@ -89,6 +109,10 @@ function violations(files: Files): string[] {
         }
         if (from && !LAYERS.includes(from.layer)) {
             found.push(`${path}: not in ${LAYERS.join(", ")}`);
+        }
+        for (const word of new Set(wordsInSql(code))) {
+            const owner = owners.get(word);
+            if (owner && owner !== from?.module) found.push(`${path}: ${word} is a table of ${owner}`);
         }
         if (!ownService && /\bfetch\(/.test(code)) {
             found.push(`${path}: calls to other systems go through external/`);
@@ -197,13 +221,13 @@ const REFUSED: [name: string, path: string, source: string][] = [
     ["an entry point behind a door", "entry/http.ts", 'import { x } from "#server/modules/a/internal/x.ts";'],
     ["a use case that reads a table", "modules/a/usecase/x/index.ts", 'import { t } from "#server/modules/a/schema/index.ts";'],
     ["a use case that calls another", "modules/a/usecase/x/index.ts", 'import { y } from "#server/modules/a/usecase/y/index.ts";'],
-    ["a use case that queries", "modules/a/usecase/x/index.ts", 'import { eq } from "drizzle-orm";'],
+    ["a use case that queries", "modules/a/usecase/x/index.ts", 'import { sql } from "drizzle-orm";'],
     ["a core that waits", "modules/a/usecase/x/logic.ts", "export async function decide() {}"],
     ["a core that reads the clock", "modules/a/usecase/x/logic.ts", "export const now = Date.now();"],
     ["a core with a package", "modules/a/core/x.ts", 'import { Hono } from "hono";'],
     ["a util that knows a module", "utils/x-util.ts", 'import { x } from "#server/modules/a/api/index.ts";'],
     ["an external service that knows a module", "external/email/x.ts", 'import { x } from "#server/modules/a/api/index.ts";'],
-    ["an external service that queries", "external/email/x.ts", 'import { eq } from "drizzle-orm";'],
+    ["an external service that queries", "external/email/x.ts", 'import { sql } from "drizzle-orm";'],
     ["an external service past its door", "modules/marketing/usecase/x/index.ts", 'import { x } from "#server/external/email/console.ts";'],
     ["a module that isn't on the service's list", "modules/a/usecase/x/index.ts", 'import { x } from "#server/external/email/index.ts";'],
     ["an entry point that calls a service", "entry/http.ts", 'import { x } from "#server/external/email/index.ts";'],
@@ -213,6 +237,16 @@ const REFUSED: [name: string, path: string, source: string][] = [
 ];
 test.each(REFUSED)("refused: %s", (_name, path, source) => {
     expect(violations(new Map([[path, source]]))).toHaveLength(1);
+});
+
+test("refused: another module's table in a query", () => {
+    const join = "db.all(sql`SELECT x.id FROM xs x JOIN ys y ON y.id = x.y_id WHERE x.id = ${id}`)";
+    const files = new Map([
+        ["modules/a/schema/index.ts", 'export const xs = sqliteTable("xs", {});'],
+        ["modules/b/schema/index.ts", 'export const ys = sqliteTable("ys", {});'],
+        ["modules/a/internal/x-repo.ts", join]
+    ]);
+    expect(violations(files)).toEqual(["modules/a/internal/x-repo.ts: ys is a table of b"]);
 });
 
 const ALLOWED: [name: string, path: string, source: string][] = [

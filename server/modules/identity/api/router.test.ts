@@ -1,7 +1,6 @@
-import { eq } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import { expect, test } from "vitest";
 import { openDb } from "#server/db/client.ts";
-import { passwordCredentials, workspacesUsers } from "#server/modules/identity/schema/index.ts";
 import { send } from "#server/test/client.ts";
 import { startTestD1 } from "#server/test/db.ts";
 import { PASSWORD, seedPerson, seedWorkspace } from "#server/test/seed.ts";
@@ -19,10 +18,10 @@ async function guessWrong(email: string, times: number) {
 
 // Moves the last failure into the past, as if the time had gone by.
 async function letMinutesPass(userId: number, minutes: number) {
-    await db
-        .update(passwordCredentials)
-        .set({ lastFailedAt: new Date(Date.now() - minutes * 60_000) })
-        .where(eq(passwordCredentials.userId, userId));
+    await db.run(sql`
+        UPDATE password_credentials SET last_failed_at = ${Date.now() - minutes * 60_000}
+        WHERE user_id = ${userId}
+    `);
 }
 
 test("signing in opens your workspace, and scripts can't read the cookie", async () => {
@@ -90,10 +89,7 @@ test("twenty guesses at once: only five are checked", async () => {
 
 test("locked is told only to someone with the right password", async () => {
     const { owner } = await seedWorkspace(db, "Locked", "locked@example.test");
-    await db
-        .update(workspacesUsers)
-        .set({ lockedAt: new Date() })
-        .where(eq(workspacesUsers.id, owner.id));
+    await db.run(sql`UPDATE workspaces_users SET locked_at = ${Date.now()} WHERE id = ${owner.id}`);
     const wrong = await signIn("locked@example.test", "wrong");
     expect(await wrong.json()).toMatchObject({ error: "invalid_credentials" });
     const right = await signIn("locked@example.test", PASSWORD);

@@ -1,18 +1,13 @@
-import { and, eq, gt, gte, not, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import type { Db } from "#server/db/client.ts";
-import { passwordCredentials, users } from "#server/modules/identity/schema/index.ts";
 
 export async function findCredentialByEmail(db: Db, email: string) {
-    return db
-        .select({
-            id: passwordCredentials.id,
-            userId: passwordCredentials.userId,
-            passwordHash: passwordCredentials.passwordHash
-        })
-        .from(passwordCredentials)
-        .innerJoin(users, eq(users.id, passwordCredentials.userId))
-        .where(eq(users.email, email))
-        .get();
+    return db.get<{ id: number; userId: number; passwordHash: string } | undefined>(sql`
+        SELECT c.id, c.user_id AS userId, c.password_hash AS passwordHash
+        FROM password_credentials c
+        JOIN users u ON u.id = c.user_id
+        WHERE u.email = ${email}
+    `);
 }
 
 type FailureOutcome = { kind: "recorded" } | { kind: "lockedOut"; unlocksAt: Date };
@@ -27,30 +22,26 @@ export async function recordFailure(
     maxFailures: number,
     lockoutMs: number
 ): Promise<FailureOutcome> {
-    const lockedOut = and(
-        gte(passwordCredentials.failedCount, maxFailures),
-        gt(passwordCredentials.lastFailedAt, new Date(now.getTime() - lockoutMs))
-    )!;
-    const recorded = await db
-        .update(passwordCredentials)
-        .set({ failedCount: sql`${passwordCredentials.failedCount} + 1`, lastFailedAt: now })
-        .where(and(eq(passwordCredentials.id, id), not(lockedOut)))
-        .returning({ id: passwordCredentials.id });
+    const lockStart = now.getTime() - lockoutMs;
+    const recorded = await db.all(sql`
+        UPDATE password_credentials
+        SET failed_count = failed_count + 1, last_failed_at = ${now.getTime()}
+        WHERE id = ${id}
+          AND NOT (failed_count >= ${maxFailures} AND last_failed_at > ${lockStart})
+        RETURNING id
+    `);
     if (recorded.length > 0) return { kind: "recorded" };
 
     // An attempt during the lock isn't recorded, so the last failure is the one that started it.
-    const credential = await db
-        .select({ lastFailedAt: passwordCredentials.lastFailedAt })
-        .from(passwordCredentials)
-        .where(eq(passwordCredentials.id, id))
-        .get();
-    const lockedAt = credential?.lastFailedAt ?? now;
-    return { kind: "lockedOut", unlocksAt: new Date(lockedAt.getTime() + lockoutMs) };
+    const credential = await db.get<{ lastFailedAt: number | null } | undefined>(sql`
+        SELECT last_failed_at AS lastFailedAt FROM password_credentials WHERE id = ${id}
+    `);
+    const lockedAt = credential?.lastFailedAt ?? now.getTime();
+    return { kind: "lockedOut", unlocksAt: new Date(lockedAt + lockoutMs) };
 }
 
 export async function recordSuccess(db: Db, id: number) {
-    await db
-        .update(passwordCredentials)
-        .set({ failedCount: 0, lastFailedAt: null })
-        .where(eq(passwordCredentials.id, id));
+    await db.run(sql`
+        UPDATE password_credentials SET failed_count = 0, last_failed_at = NULL WHERE id = ${id}
+    `);
 }

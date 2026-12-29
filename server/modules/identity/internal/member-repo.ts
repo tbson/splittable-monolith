@@ -1,74 +1,66 @@
-import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import { type SQL, sql } from "drizzle-orm";
 import type { Db } from "#server/db/client.ts";
-import { users, workspaces, workspacesUsers } from "#server/modules/identity/schema/index.ts";
-
-const memberColumns = {
-    id: workspacesUsers.id,
-    workspaceId: workspacesUsers.workspaceId,
-    role: workspacesUsers.role,
-    lockedAt: workspacesUsers.lockedAt
-};
+import type { RoleName } from "#server/env.ts";
 
 export async function findMember(db: Db, workspaceId: number, id: number) {
-    return db
-        .select(memberColumns)
-        .from(workspacesUsers)
-        .where(and(eq(workspacesUsers.id, id), eq(workspacesUsers.workspaceId, workspaceId)))
-        .get();
+    return findOneMember(db, sql`id = ${id} AND workspace_id = ${workspaceId}`);
 }
 
 export async function findPrimaryMember(db: Db, userId: number) {
-    return db
-        .select(memberColumns)
-        .from(workspacesUsers)
-        .where(and(eq(workspacesUsers.userId, userId), eq(workspacesUsers.isPrimary, true)))
-        .get();
+    return findOneMember(db, sql`user_id = ${userId} AND is_primary = 1`);
+}
+
+async function findOneMember(db: Db, condition: SQL) {
+    const row = await db.get<
+        { id: number; workspaceId: number; role: RoleName; lockedAt: number | null } | undefined
+    >(sql`
+        SELECT id, workspace_id AS workspaceId, role, locked_at AS lockedAt
+        FROM workspaces_users
+        WHERE ${condition}
+    `);
+    if (!row) return undefined;
+    return { ...row, lockedAt: row.lockedAt === null ? null : new Date(row.lockedAt) };
 }
 
 // Only inside the workspace: another workspace's person is as unknown as someone who never existed.
 export async function findUserIdByEmail(db: Db, workspaceId: number, email: string) {
-    const row = await db
-        .select({ id: users.id })
-        .from(users)
-        .innerJoin(workspacesUsers, eq(workspacesUsers.userId, users.id))
-        .where(and(eq(users.email, email), eq(workspacesUsers.workspaceId, workspaceId)))
-        .get();
+    const row = await db.get<{ id: number } | undefined>(sql`
+        SELECT u.id
+        FROM users u
+        JOIN workspaces_users w ON w.user_id = u.id
+        WHERE u.email = ${email} AND w.workspace_id = ${workspaceId}
+    `);
     return row?.id;
 }
 
 // The emails of many people at once, by user id. The ids travel as one JSON parameter, because D1
 // allows only 100 parameters in a query.
 export async function findEmails(db: Db, userIds: number[]): Promise<Map<number, string>> {
-    const rows = await db
-        .select({ id: users.id, email: users.email })
-        .from(users)
-        .where(sql`${users.id} in (select value from json_each(${JSON.stringify(userIds)}))`);
+    const rows = await db.all<{ id: number; email: string }>(sql`
+        SELECT id, email FROM users
+        WHERE id IN (SELECT value FROM json_each(${JSON.stringify(userIds)}))
+    `);
     return new Map(rows.map((row) => [row.id, row.email]));
 }
 
 // The people who decide for the workspace. A locked owner can't get in, so they aren't one of them.
 export async function findOwnerEmails(db: Db, workspaceId: number): Promise<string[]> {
-    const rows = await db
-        .select({ email: users.email })
-        .from(workspacesUsers)
-        .innerJoin(users, eq(users.id, workspacesUsers.userId))
-        .where(
-            and(
-                eq(workspacesUsers.workspaceId, workspaceId),
-                eq(workspacesUsers.role, "OWNER"),
-                isNull(workspacesUsers.lockedAt)
-            )
-        )
-        .orderBy(asc(workspacesUsers.id));
+    const rows = await db.all<{ email: string }>(sql`
+        SELECT u.email
+        FROM workspaces_users w
+        JOIN users u ON u.id = w.user_id
+        WHERE w.workspace_id = ${workspaceId} AND w.role = 'OWNER' AND w.locked_at IS NULL
+        ORDER BY w.id
+    `);
     return rows.map((row) => row.email);
 }
 
 export async function findProfile(db: Db, workspaceId: number, memberId: number) {
-    return db
-        .select({ email: users.email, workspace: workspaces.name, role: workspacesUsers.role })
-        .from(workspacesUsers)
-        .innerJoin(users, eq(users.id, workspacesUsers.userId))
-        .innerJoin(workspaces, eq(workspaces.id, workspacesUsers.workspaceId))
-        .where(and(eq(workspacesUsers.id, memberId), eq(workspacesUsers.workspaceId, workspaceId)))
-        .get();
+    return db.get<{ email: string; workspace: string; role: RoleName } | undefined>(sql`
+        SELECT u.email, s.name AS workspace, w.role
+        FROM workspaces_users w
+        JOIN users u ON u.id = w.user_id
+        JOIN workspaces s ON s.id = w.workspace_id
+        WHERE w.id = ${memberId} AND w.workspace_id = ${workspaceId}
+    `);
 }

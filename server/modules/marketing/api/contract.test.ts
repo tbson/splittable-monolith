@@ -1,6 +1,6 @@
+import { sql } from "drizzle-orm";
 import { expect, test } from "vitest";
 import { openDb } from "#server/db/client.ts";
-import { campaigns } from "#server/modules/marketing/schema/index.ts";
 import { startMarketingWorker, startTestD1 } from "#server/test/db.ts";
 import { seedCampaign } from "#server/test/seed.ts";
 import { openMarketing } from "./index.ts";
@@ -39,11 +39,11 @@ test.each(sides)("$name: without an owner to write to, nothing is recorded", asy
 });
 
 test.each(sides)("$name: without the campaign's row it fails, to be tried again", async ({ marketing, db }) => {
-    await db.update(campaigns).set({ key: "renamed" });
+    await db.run(sql`UPDATE campaigns SET key = 'renamed'`);
     const input = { workspaceId: 4, subscriptionId: 14, to };
     // A function, because the test's line to the Worker throws at once instead of rejecting.
     await expect(async () => marketing.sendWinback(input)).rejects.toThrow("winback");
-    await db.update(campaigns).set({ key: "winback" });
+    await db.run(sql`UPDATE campaigns SET key = 'winback'`);
 });
 
 test.each(sides)("$name: a copy can be taken in twice, and keeps what was sent", async ({ marketing }) => {

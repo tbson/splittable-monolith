@@ -1,10 +1,7 @@
-import { eq } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import { beforeEach, expect, test, vi } from "vitest";
 import { openDb } from "#server/db/client.ts";
 import type { AppEvent } from "#server/env.ts";
-import { subscriptions } from "#server/modules/billing/schema/index.ts";
-import { workspacesUsers } from "#server/modules/identity/schema/index.ts";
-import { campaignSends } from "#server/modules/marketing/schema/index.ts";
 import { cookieOf, send, testEnv } from "#server/test/client.ts";
 import { startTestD1 } from "#server/test/db.ts";
 import { batchOf, fakeQueue } from "#server/test/queue.ts";
@@ -52,16 +49,20 @@ async function deliver(...events: AppEvent[]) {
 }
 
 function sendsOf(subscriptionId: number) {
-    return db.select().from(campaignSends).where(eq(campaignSends.subscriptionId, subscriptionId));
+    return db.all<{ id: number; workspaceId: number; sentAt: number | null }>(sql`
+        SELECT id, workspace_id AS workspaceId, sent_at AS sentAt
+        FROM campaign_sends
+        WHERE subscription_id = ${subscriptionId}
+    `);
 }
 
 async function isAnnounced(subscriptionId: number) {
-    const row = await db
-        .select()
-        .from(subscriptions)
-        .where(eq(subscriptions.id, subscriptionId))
-        .get();
-    return row!.cancellationAnnouncedAt !== null;
+    const row = await db.get<{ announcedAt: number | null }>(sql`
+        SELECT cancellation_announced_at AS announcedAt
+        FROM subscriptions
+        WHERE id = ${subscriptionId}
+    `);
+    return row.announcedAt !== null;
 }
 
 test("a cancelled subscription brings one win-back email to the workspace's owners", async () => {
@@ -70,15 +71,12 @@ test("a cancelled subscription brings one win-back email to the workspace's owne
     await seedMember(db, workspaceId, "second-owner@example.test", "OWNER");
     await seedMember(db, workspaceId, "just-a-user@example.test", "USER");
     const locked = await seedMember(db, workspaceId, "locked-owner@example.test", "OWNER");
-    await db
-        .update(workspacesUsers)
-        .set({ lockedAt: new Date() })
-        .where(eq(workspacesUsers.id, locked.id));
+    await db.run(sql`UPDATE workspaces_users SET locked_at = ${Date.now()} WHERE id = ${locked.id}`);
 
     expect(await isAnnounced(subscriptionId)).toBe(false);
     expect(await deliver(event)).toEqual(["ack"]);
     expect(emails()).toMatchObject([{ to: [ownerEmail, "second-owner@example.test"] }]);
-    expect(await sendsOf(subscriptionId)).toMatchObject([{ workspaceId, sentAt: expect.any(Date) }]);
+    expect(await sendsOf(subscriptionId)).toMatchObject([{ workspaceId, sentAt: expect.any(Number) }]);
     expect(await isAnnounced(subscriptionId)).toBe(true);
 });
 

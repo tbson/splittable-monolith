@@ -1,26 +1,21 @@
-import { and, asc, eq, lt, notExists, sql } from "drizzle-orm";
-import type { Db } from "#server/db/client.ts";
-import { members, teams } from "#server/modules/membership/schema/index.ts";
+import { sql } from "drizzle-orm";
+import { batch, type Db } from "#server/db/client.ts";
 
 export async function findTeam(db: Db, workspaceId: number, id: number) {
-    return db
-        .select({ id: teams.id, subscriptionId: teams.subscriptionId })
-        .from(teams)
-        .where(and(eq(teams.id, id), eq(teams.workspaceId, workspaceId)))
-        .get();
+    return db.get<{ id: number; subscriptionId: number } | undefined>(sql`
+        SELECT id, subscription_id AS subscriptionId
+        FROM teams
+        WHERE id = ${id} AND workspace_id = ${workspaceId}
+    `);
 }
 
 export async function findTeams(db: Db, workspaceId: number) {
-    return db
-        .select({
-            id: teams.id,
-            name: teams.name,
-            memberCount: teams.memberCount,
-            memberLimit: teams.memberLimit
-        })
-        .from(teams)
-        .where(eq(teams.workspaceId, workspaceId))
-        .orderBy(asc(teams.id));
+    return db.all<{ id: number; name: string; memberCount: number; memberLimit: number }>(sql`
+        SELECT id, name, member_count AS memberCount, member_limit AS memberLimit
+        FROM teams
+        WHERE workspace_id = ${workspaceId}
+        ORDER BY id
+    `);
 }
 
 type NewTeam = { workspaceId: number; subscriptionId: number; name: string; memberLimit: number };
@@ -30,21 +25,20 @@ export async function insertTeam(
     db: Db,
     team: NewTeam
 ): Promise<{ kind: "created"; id: number } | { kind: "subscriptionInUse" }> {
-    const created = await db
-        .insert(teams)
-        .values(team)
-        .onConflictDoNothing({ target: teams.subscriptionId })
-        .returning({ id: teams.id });
+    const created = await db.all<{ id: number }>(sql`
+        INSERT INTO teams (workspace_id, subscription_id, name, member_limit)
+        VALUES (${team.workspaceId}, ${team.subscriptionId}, ${team.name}, ${team.memberLimit})
+        ON CONFLICT (subscription_id) DO NOTHING
+        RETURNING id
+    `);
     if (!created[0]) return { kind: "subscriptionInUse" };
     return { kind: "created", id: created[0].id };
 }
 
 export async function isMember(db: Db, teamId: number, userId: number) {
-    const row = await db
-        .select({ id: members.id })
-        .from(members)
-        .where(and(eq(members.teamId, teamId), eq(members.userId, userId)))
-        .get();
+    const row = await db.get(sql`
+        SELECT id FROM members WHERE team_id = ${teamId} AND user_id = ${userId}
+    `);
     return row !== undefined;
 }
 
@@ -61,61 +55,42 @@ export async function insertMember(
     userId: number,
     now: Date
 ): Promise<InsertOutcome> {
-    const sameMember = db
-        .select({ id: members.id })
-        .from(members)
-        .where(and(eq(members.teamId, teamId), eq(members.userId, userId)));
-
-    const [, added] = await db.batch([
+    const [, added] = await batch(db, [
         // The rule: nobody is added to a full team. One statement checks the counter and raises
         // it, so of two requests for the last seat, one finds the team full.
-        db
-            .update(teams)
-            .set({ memberCount: sql`${teams.memberCount} + 1` })
-            .where(
-                and(
-                    eq(teams.id, teamId),
-                    lt(teams.memberCount, teams.memberLimit),
-                    notExists(sameMember)
-                )
-            ),
+        sql`
+            UPDATE teams SET member_count = member_count + 1
+            WHERE id = ${teamId} AND member_count < member_limit
+              AND NOT EXISTS (
+                  SELECT 1 FROM members WHERE team_id = ${teamId} AND user_id = ${userId}
+              )
+        `,
         // Fills the seat just taken: the only time the counter is ahead of the rows.
-        db
-            .insert(members)
-            .select(
-                db
-                    .select({
-                        id: sql<number>`null`.as("id"),
-                        teamId: teams.id,
-                        userId: sql<number>`${userId}`.as("user_id"),
-                        createdAt: sql<Date>`${now.getTime()}`.as("created_at")
-                    })
-                    .from(teams)
-                    .where(
-                        and(
-                            eq(teams.id, teamId),
-                            sql`${teams.memberCount} > (select count(*) from ${members} where ${members.teamId} = ${teamId})`
-                        )
-                    )
-            )
-            .returning({ id: members.id })
+        sql`
+            INSERT INTO members (team_id, user_id, created_at)
+            SELECT id, ${userId}, ${now.getTime()}
+            FROM teams
+            WHERE id = ${teamId}
+              AND member_count > (SELECT count(*) FROM members WHERE team_id = ${teamId})
+            RETURNING id
+        `
     ]);
     if (added.length > 0) return { kind: "added" };
 
     // Refused. Find out why, for the message only: the refusal itself already happened.
     if (await isMember(db, teamId, userId)) return { kind: "alreadyMember" };
-    const team = await db
-        .select({ limit: teams.memberLimit })
-        .from(teams)
-        .where(eq(teams.id, teamId))
-        .get();
+    const team = await db.get<{ limit: number } | undefined>(sql`
+        SELECT member_limit AS "limit" FROM teams WHERE id = ${teamId}
+    `);
     return { kind: "teamFull", limit: team?.limit ?? 0 };
 }
 
 export async function findMembers(db: Db, teamId: number) {
-    return db
-        .select({ userId: members.userId, joinedAt: members.createdAt })
-        .from(members)
-        .where(eq(members.teamId, teamId))
-        .orderBy(asc(members.id));
+    const rows = await db.all<{ userId: number; joinedAt: number }>(sql`
+        SELECT user_id AS userId, created_at AS joinedAt
+        FROM members
+        WHERE team_id = ${teamId}
+        ORDER BY id
+    `);
+    return rows.map((row) => ({ ...row, joinedAt: new Date(row.joinedAt) }));
 }
