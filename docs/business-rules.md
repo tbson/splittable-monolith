@@ -54,7 +54,7 @@ Paths are inside `server/modules/`.
 
 | Rule | Must be true | Module | Enforced in | Status |
 |---|---|---|---|---|
-| A team starts, and a member is added, only while the subscription is active | When acting | Membership asks Billing | `membership/usecase/create-team/logic.ts`, `membership/usecase/add-member/logic.ts` | Someone added in the same moment as a cancellation is accepted, so the two modules can stay apart |
+| A team starts, and a member is added, only while the subscription is active | When acting | Membership asks Billing | `refusalToGrow` in `membership/core/growth.ts`, used by `create-team` and `add-member` | Someone added in the same moment as a cancellation is accepted, so the two modules can stay apart |
 | Active means not cancelled, and inside the paid period | When computed | Billing | `isSubscriptionActive` in `billing/internal/subscription-repo.ts` | |
 | A subscription pays for one team | At every commit | Membership | The unique index on `teams.subscription_id` | |
 

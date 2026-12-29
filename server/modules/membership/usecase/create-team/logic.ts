@@ -1,3 +1,5 @@
+import { refusalToGrow } from "#server/modules/membership/core/growth.ts";
+
 export type Facts = {
     subscriptionActive: boolean;
     seatLimit: number;
@@ -8,8 +10,9 @@ export type Decision =
     | { kind: "create"; memberLimit: number };
 
 export function decide({ subscriptionActive, seatLimit }: Facts): Decision {
-    // Only paying teams grow, and a new team is the first step of growing.
-    if (!subscriptionActive) return { kind: "refused", error: "subscription_lapsed" };
+    // A new team is the first step of growing.
+    const refusal = refusalToGrow(subscriptionActive);
+    if (refusal) return { kind: "refused", error: refusal };
     // A seat is what Billing sells. Here it is a place for one member.
     return { kind: "create", memberLimit: seatLimit };
 }
