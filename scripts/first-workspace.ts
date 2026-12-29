@@ -10,16 +10,16 @@ export async function firstWorkspaceSql(emailInput: string, password: string, no
     const hash = quote(await hashPassword(password));
     const start = now.getTime();
     return [
-        "insert into tenants (name) values ('My workspace')",
+        "insert into workspaces (name) values ('My workspace')",
         `insert into users (email) values (${email})`,
         `insert into password_credentials (user_id, password_hash)
             select id, ${hash} from users where email = ${email}`,
-        `insert into tenants_users (tenant_id, user_id, role, is_primary)
-            select (select max(id) from tenants), id, 'OWNER', 1 from users where email = ${email}`,
+        `insert into workspaces_users (workspace_id, user_id, role, is_primary)
+            select (select max(id) from workspaces), id, 'OWNER', 1 from users where email = ${email}`,
         `insert into plans (name, price_cents, seat_limit) values ('Small', 3000, 5)
             on conflict (name) do nothing`,
-        `insert into subscriptions (tenant_id, plan_id, status, starts_at, ends_at, paid_cents)
-            select (select max(id) from tenants), id, 'active', ${start}, ${start + 30 * DAY}, 3000
+        `insert into subscriptions (workspace_id, plan_id, status, starts_at, ends_at, paid_cents)
+            select (select max(id) from workspaces), id, 'active', ${start}, ${start + 30 * DAY}, 3000
             from plans where name = 'Small'`,
         `insert into campaigns (key, subject, body) values ('winback', 'Your subscription has ended',
             'We are sorry to see you go. You are welcome back any time.')

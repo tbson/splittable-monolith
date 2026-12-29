@@ -14,13 +14,13 @@ export type Result =
 
 export async function createTeam(
     db: Db,
-    tenantId: number,
+    workspaceId: number,
     { name, subscriptionId }: Input,
     now: Date
 ): Promise<Result> {
-    const seatLimit = await findSeatLimit(db, tenantId, subscriptionId);
+    const seatLimit = await findSeatLimit(db, workspaceId, subscriptionId);
     if (seatLimit === undefined) return { error: "not_found" };
-    const subscriptionActive = await isSubscriptionActive(db, tenantId, subscriptionId, now);
+    const subscriptionActive = await isSubscriptionActive(db, workspaceId, subscriptionId, now);
 
     const decision = decide({ subscriptionActive, seatLimit });
 
@@ -29,7 +29,7 @@ export async function createTeam(
             return { error: decision.error };
         case "create": {
             const { memberLimit } = decision;
-            const outcome = await insertTeam(db, { tenantId, subscriptionId, name, memberLimit });
+            const outcome = await insertTeam(db, { workspaceId, subscriptionId, name, memberLimit });
             if (outcome.kind === "subscriptionInUse") return { error: "subscription_in_use" };
             return { id: outcome.id };
         }
@@ -37,7 +37,7 @@ export async function createTeam(
 }
 
 export async function createTeamHandler(c: Context<AppEnv, string, { out: { json: Input } }>) {
-    const { tenantId } = c.get("member")!; // signedIn()
+    const { workspaceId } = c.get("member")!; // signedIn()
     const input = c.req.valid("json");
-    return present(c, await createTeam(openDb(c.env.DB), tenantId, input, new Date()));
+    return present(c, await createTeam(openDb(c.env.DB), workspaceId, input, new Date()));
 }

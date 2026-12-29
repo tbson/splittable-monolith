@@ -6,7 +6,7 @@ const MIGRATIONS = new URL("../migrations/", import.meta.url);
 
 // The engine that production uses, in memory, built from the real migration files. A test that needs
 // a new column stays red until its migration exists.
-// Call it once at the top of a test file. Each test makes its own tenant.
+// Call it once at the top of a test file. Each test makes its own workspace.
 export async function startTestD1(): Promise<D1Database> {
     const files = existsSync(MIGRATIONS)
         ? readdirSync(MIGRATIONS).filter((name) => name.endsWith(".sql")).sort()

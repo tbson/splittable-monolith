@@ -1,7 +1,7 @@
 import { index, integer, sqliteTable, text, unique } from "drizzle-orm/sqlite-core";
 import { createdAt, id } from "#server/db/columns.ts";
 import { subscriptions } from "#server/modules/billing/schema/index.ts";
-import { tenants } from "#server/modules/identity/schema/index.ts";
+import { workspaces } from "#server/modules/identity/schema/index.ts";
 
 // What we say to customers, and when. The wording is data, so changing it needs no deploy.
 export const campaigns = sqliteTable("campaigns", {
@@ -25,9 +25,9 @@ export const campaignSends = sqliteTable(
             .references(() => campaigns.id, { onDelete: "restrict" }),
         // Other modules' rows: they can't be deleted while a send points at them. The subscription
         // already knows its workspace, but only Billing may look there.
-        tenantId: integer("tenant_id")
+        workspaceId: integer("workspace_id")
             .notNull()
-            .references(() => tenants.id, { onDelete: "restrict" }),
+            .references(() => workspaces.id, { onDelete: "restrict" }),
         subscriptionId: integer("subscription_id")
             .notNull()
             .references(() => subscriptions.id, { onDelete: "restrict" }),
@@ -37,7 +37,7 @@ export const campaignSends = sqliteTable(
     (t) => [
         // The same event may arrive twice. The second one finds this row.
         unique("campaign_sends_subscription_id_campaign_id_key").on(t.subscriptionId, t.campaignId),
-        index("campaign_sends_tenant_idx").on(t.tenantId),
+        index("campaign_sends_workspace_idx").on(t.workspaceId),
         index("campaign_sends_campaign_idx").on(t.campaignId)
     ]
 );

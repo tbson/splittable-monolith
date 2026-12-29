@@ -11,8 +11,8 @@ export type Result =
     | { members: { userId: number; email: string | undefined; joinedAt: Date }[] }
     | ErrOf<"not_found">;
 
-export async function listMembers(db: Db, tenantId: number, { id }: Input): Promise<Result> {
-    const team = await findTeam(db, tenantId, id);
+export async function listMembers(db: Db, workspaceId: number, { id }: Input): Promise<Result> {
+    const team = await findTeam(db, workspaceId, id);
     if (!team) return { error: "not_found" };
 
     // The emails belong to Identity. No join across modules: one call for the whole list.
@@ -27,7 +27,7 @@ export async function listMembers(db: Db, tenantId: number, { id }: Input): Prom
 }
 
 export async function listMembersHandler(c: Context<AppEnv, string, { out: { param: Input } }>) {
-    const { tenantId } = c.get("member")!; // signedIn()
+    const { workspaceId } = c.get("member")!; // signedIn()
     const input = c.req.valid("param");
-    return present(c, await listMembers(openDb(c.env.DB), tenantId, input));
+    return present(c, await listMembers(openDb(c.env.DB), workspaceId, input));
 }

@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { expect, test } from "vitest";
 import { openDb } from "#server/db/client.ts";
-import { passwordCredentials, tenantsUsers } from "#server/modules/identity/schema/index.ts";
+import { passwordCredentials, workspacesUsers } from "#server/modules/identity/schema/index.ts";
 import { send } from "#server/test/client.ts";
 import { startTestD1 } from "#server/test/db.ts";
 import { PASSWORD, seedPerson, seedWorkspace } from "#server/test/seed.ts";
@@ -91,9 +91,9 @@ test("twenty guesses at once: only five are checked", async () => {
 test("locked is told only to someone with the right password", async () => {
     const { owner } = await seedWorkspace(db, "Locked", "locked@example.test");
     await db
-        .update(tenantsUsers)
+        .update(workspacesUsers)
         .set({ lockedAt: new Date() })
-        .where(eq(tenantsUsers.id, owner.id));
+        .where(eq(workspacesUsers.id, owner.id));
     const wrong = await signIn("locked@example.test", "wrong");
     expect(await wrong.json()).toMatchObject({ error: "invalid_credentials" });
     const right = await signIn("locked@example.test", PASSWORD);

@@ -10,7 +10,7 @@ const d1 = await startTestD1();
 const db = openDb(d1);
 const log = vi.spyOn(console, "log").mockImplementation(() => {});
 
-async function listSendsAs(person: { id: number; tenantId: number }) {
+async function listSendsAs(person: { id: number; workspaceId: number }) {
     return send(d1, "GET", "/api/campaign-sends", { cookie: await cookieOf(person) });
 }
 
@@ -36,8 +36,8 @@ test("an owner sees the emails of their own workspace, sent or not", async () =>
 });
 
 test("someone who isn't an owner is refused", async () => {
-    const { tenantId } = await seedWorkspace(db, "Initech", "owner@initech.test");
-    const user = await seedMember(db, tenantId, "user@initech.test", "USER");
+    const { workspaceId } = await seedWorkspace(db, "Initech", "owner@initech.test");
+    const user = await seedMember(db, workspaceId, "user@initech.test", "USER");
     expect((await listSendsAs(user)).status).toBe(403);
 });
 

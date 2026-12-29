@@ -22,7 +22,7 @@ export default defineConfig(({ mode }) => ({
         triggers: [
             // One message at a time, so an event doesn't wait for others to fill a batch.
             triggers.queue({ name: "splittable-monolith-events", maxBatchSize: 1 }),
-            // The sweep: finds what a lost message left behind.
+            // The sweep: pays recorded refunds, and finds what a lost message left behind.
             triggers.scheduled({ schedule: "*/5 * * * *" })
         ],
         env: {

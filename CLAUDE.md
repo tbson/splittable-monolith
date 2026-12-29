@@ -38,7 +38,7 @@ A module is named after a domain or an activity (Billing), a table after things 
 
 - Every route has a marker: `pub()` for anyone, `signedIn()` for any member, `owner()` for the workspace's owner. The guard refuses a route without one.
 - The workspace comes from the session (`c.get("member")`), never from the request.
-- A repository function that takes an id from outside takes `tenantId` too.
+- A repository function that takes an id from outside takes `workspaceId` too.
 
 ## Errors
 

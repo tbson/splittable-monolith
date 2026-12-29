@@ -7,16 +7,16 @@ import {
     recordSent
 } from "#server/modules/marketing/internal/send-repo.ts";
 
-export type Input = { tenantId: number; subscriptionId: number };
+export type Input = { workspaceId: number; subscriptionId: number };
 export type Result = "sent" | "already_sent" | "no_recipient";
 
 // Started by an event, which may arrive more than once, so it must be safe to repeat.
 export async function sendWinback(
     db: Db,
-    { tenantId, subscriptionId }: Input,
+    { workspaceId, subscriptionId }: Input,
     now: Date
 ): Promise<Result> {
-    const to = await findOwnerEmails(db, tenantId);
+    const to = await findOwnerEmails(db, workspaceId);
     if (to.length === 0) return "no_recipient";
 
     // Not a failure the business knows about: the app was set up without its data. The event is
@@ -24,7 +24,7 @@ export async function sendWinback(
     const campaign = await findCampaign(db, "winback");
     if (!campaign) throw new Error('There is no "winback" row in campaigns');
 
-    const send = await insertSendOnce(db, { campaignId: campaign.id, tenantId, subscriptionId });
+    const send = await insertSendOnce(db, { campaignId: campaign.id, workspaceId, subscriptionId });
     if (send.sentAt) return "already_sent";
 
     // If we stop between these two lines, the next try sends the email again, with the same key.

@@ -24,12 +24,12 @@ try {
         console.log("The database already has people in it, so none were added.");
     } else {
         const acme = await seedWorkspace(db, "Acme", "owner@acme.test");
-        await seedMember(db, acme.tenantId, "user@acme.test", "USER");
-        const { tenantId, subscriptionId } = acme;
+        await seedMember(db, acme.workspaceId, "user@acme.test", "USER");
+        const { workspaceId, subscriptionId } = acme;
         const now = new Date();
-        const team = await createTeam(db, tenantId, { name: "Design", subscriptionId }, now);
+        const team = await createTeam(db, workspaceId, { name: "Design", subscriptionId }, now);
         if ("error" in team) throw new Error(team.error);
-        await addMember(db, tenantId, { id: team.id, email: "owner@acme.test" }, now);
+        await addMember(db, workspaceId, { id: team.id, email: "owner@acme.test" }, now);
         const globex = await seedWorkspace(db, "Globex", "owner@globex.test");
         console.log(`Acme:   owner@acme.test, user@acme.test (subscription ${acme.subscriptionId})`);
         console.log(`Globex: owner@globex.test (subscription ${globex.subscriptionId})`);

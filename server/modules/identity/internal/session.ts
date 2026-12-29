@@ -9,7 +9,7 @@ const OPTIONS = { httpOnly: true, secure: true, sameSite: "Lax", path: "/api" } 
 
 // Only what never changes goes in the token. The role and the lock are read from the database
 // on every request, so changing them takes effect at once.
-export type Session = { memberId: number; tenantId: number };
+export type Session = { memberId: number; workspaceId: number };
 
 export async function signSession(session: Session, secret: string, now: Date) {
     requireSecret(secret);
@@ -23,9 +23,9 @@ export async function readSession(c: Context, secret: string): Promise<Session |
     const token = getCookie(c, COOKIE);
     if (!token) return undefined;
     const claims = await verify(token, secret, "HS256").catch(() => undefined);
-    const { memberId, tenantId } = claims ?? {};
-    if (typeof memberId !== "number" || typeof tenantId !== "number") return undefined;
-    return { memberId, tenantId };
+    const { memberId, workspaceId } = claims ?? {};
+    if (typeof memberId !== "number" || typeof workspaceId !== "number") return undefined;
+    return { memberId, workspaceId };
 }
 
 export function setSessionCookie(c: Context, token: string) {

@@ -16,7 +16,7 @@ async function newWorkspace() {
     return seedWorkspace(db, `Workspace ${workspaces}`, `owner${workspaces}@example.test`);
 }
 
-async function cancelAs(member: { id: number; tenantId: number }, id: number | string) {
+async function cancelAs(member: { id: number; workspaceId: number }, id: number | string) {
     const cookie = await cookieOf(member);
     return send(d1, "POST", `/api/subscriptions/${id}/cancel`, { cookie });
 }
@@ -91,8 +91,8 @@ test("another workspace's subscription doesn't exist for you", async () => {
 });
 
 test("only an owner may cancel", async () => {
-    const { tenantId, subscriptionId } = await newWorkspace();
-    const user = await seedMember(db, tenantId, "not-the-owner@example.test", "USER");
+    const { workspaceId, subscriptionId } = await newWorkspace();
+    const user = await seedMember(db, workspaceId, "not-the-owner@example.test", "USER");
     expect((await cancelAs(user, subscriptionId)).status).toBe(403);
     expect(await statusOf(subscriptionId)).toBe("active");
 });
@@ -106,8 +106,8 @@ test("an id that isn't a number is refused before the use case", async () => {
 
 test("everyone in the workspace sees its subscription, and nobody else's", async () => {
     await newWorkspace();
-    const { tenantId, subscriptionId } = await newWorkspace();
-    const user = await seedMember(db, tenantId, "reader@example.test", "USER");
+    const { workspaceId, subscriptionId } = await newWorkspace();
+    const user = await seedMember(db, workspaceId, "reader@example.test", "USER");
     const res = await send(d1, "GET", "/api/subscriptions", { cookie: await cookieOf(user) });
     expect(res.status).toBe(200);
     const { subscriptions: list } = (await res.json()) as { subscriptions: object[] };

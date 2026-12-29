@@ -15,17 +15,17 @@ const globex = await seedWorkspace(db, "Globex", "owner@globex.test");
 const now = new Date();
 
 test("a workspace gets answers about its own subscription", async () => {
-    expect(await findSeatLimit(db, globex.tenantId, globex.subscriptionId)).toBe(5);
-    expect(await isSubscriptionActive(db, globex.tenantId, globex.subscriptionId, now)).toBe(true);
+    expect(await findSeatLimit(db, globex.workspaceId, globex.subscriptionId)).toBe(5);
+    expect(await isSubscriptionActive(db, globex.workspaceId, globex.subscriptionId, now)).toBe(true);
 });
 
 test("another workspace's subscription is unknown, and never active", async () => {
-    expect(await findSeatLimit(db, acme.tenantId, globex.subscriptionId)).toBeUndefined();
-    expect(await isSubscriptionActive(db, acme.tenantId, globex.subscriptionId, now)).toBe(false);
+    expect(await findSeatLimit(db, acme.workspaceId, globex.subscriptionId)).toBeUndefined();
+    expect(await isSubscriptionActive(db, acme.workspaceId, globex.subscriptionId, now)).toBe(false);
 });
 
 test("a subscription is active until the moment its period ends", async () => {
-    const { tenantId, subscriptionId } = acme;
+    const { workspaceId, subscriptionId } = acme;
     const row = await db
         .select()
         .from(subscriptions)
@@ -33,6 +33,6 @@ test("a subscription is active until the moment its period ends", async () => {
         .get();
     const end = row!.endsAt;
     const justBefore = new Date(end.getTime() - 1);
-    expect(await isSubscriptionActive(db, tenantId, subscriptionId, justBefore)).toBe(true);
-    expect(await isSubscriptionActive(db, tenantId, subscriptionId, end)).toBe(false);
+    expect(await isSubscriptionActive(db, workspaceId, subscriptionId, justBefore)).toBe(true);
+    expect(await isSubscriptionActive(db, workspaceId, subscriptionId, end)).toBe(false);
 });

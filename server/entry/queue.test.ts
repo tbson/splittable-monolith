@@ -3,7 +3,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { openDb } from "#server/db/client.ts";
 import type { AppEvent } from "#server/env.ts";
 import { subscriptions } from "#server/modules/billing/schema/index.ts";
-import { tenantsUsers } from "#server/modules/identity/schema/index.ts";
+import { workspacesUsers } from "#server/modules/identity/schema/index.ts";
 import { campaignSends } from "#server/modules/marketing/schema/index.ts";
 import { cookieOf, send, testEnv } from "#server/test/client.ts";
 import { startTestD1 } from "#server/test/db.ts";
@@ -66,19 +66,19 @@ async function isAnnounced(subscriptionId: number) {
 
 test("a cancelled subscription brings one win-back email to the workspace's owners", async () => {
     await newWorkspace(); // someone else's, who must not hear of it
-    const { tenantId, subscriptionId, ownerEmail, event } = await newCancellation();
-    await seedMember(db, tenantId, "second-owner@example.test", "OWNER");
-    await seedMember(db, tenantId, "just-a-user@example.test", "USER");
-    const locked = await seedMember(db, tenantId, "locked-owner@example.test", "OWNER");
+    const { workspaceId, subscriptionId, ownerEmail, event } = await newCancellation();
+    await seedMember(db, workspaceId, "second-owner@example.test", "OWNER");
+    await seedMember(db, workspaceId, "just-a-user@example.test", "USER");
+    const locked = await seedMember(db, workspaceId, "locked-owner@example.test", "OWNER");
     await db
-        .update(tenantsUsers)
+        .update(workspacesUsers)
         .set({ lockedAt: new Date() })
-        .where(eq(tenantsUsers.id, locked.id));
+        .where(eq(workspacesUsers.id, locked.id));
 
     expect(await isAnnounced(subscriptionId)).toBe(false);
     expect(await deliver(event)).toEqual(["ack"]);
     expect(emails()).toMatchObject([{ to: [ownerEmail, "second-owner@example.test"] }]);
-    expect(await sendsOf(subscriptionId)).toMatchObject([{ tenantId, sentAt: expect.any(Date) }]);
+    expect(await sendsOf(subscriptionId)).toMatchObject([{ workspaceId, sentAt: expect.any(Date) }]);
     expect(await isAnnounced(subscriptionId)).toBe(true);
 });
 

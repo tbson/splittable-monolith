@@ -11,7 +11,7 @@ import {
 import { createdAt, id } from "#server/db/columns.ts";
 
 // A customer's workspace. Every other row in the system belongs to one.
-export const tenants = sqliteTable("tenants", {
+export const workspaces = sqliteTable("workspaces", {
     id: id(),
     name: text("name").notNull(),
     createdAt: createdAt()
@@ -29,13 +29,13 @@ export const users = sqliteTable(
 );
 
 // A person's place in a workspace. The code calls it a member.
-export const tenantsUsers = sqliteTable(
-    "tenants_users",
+export const workspacesUsers = sqliteTable(
+    "workspaces_users",
     {
         id: id(),
-        tenantId: integer("tenant_id")
+        workspaceId: integer("workspace_id")
             .notNull()
-            .references(() => tenants.id, { onDelete: "cascade" }),
+            .references(() => workspaces.id, { onDelete: "cascade" }),
         userId: integer("user_id")
             .notNull()
             .references(() => users.id, { onDelete: "cascade" }),
@@ -46,13 +46,13 @@ export const tenantsUsers = sqliteTable(
         createdAt: createdAt()
     },
     (t) => [
-        unique("tenants_users_tenant_id_user_id_key").on(t.tenantId, t.userId),
-        index("tenants_users_user_idx").on(t.userId),
+        unique("workspaces_users_workspace_id_user_id_key").on(t.workspaceId, t.userId),
+        index("workspaces_users_user_idx").on(t.userId),
         // At most one primary workspace per person.
-        uniqueIndex("tenants_users_primary_key")
+        uniqueIndex("workspaces_users_primary_key")
             .on(t.userId)
             .where(sql`${t.isPrimary} = 1`),
-        check("tenants_users_role_check", sql`${t.role} in ('OWNER', 'USER')`)
+        check("workspaces_users_role_check", sql`${t.role} in ('OWNER', 'USER')`)
     ]
 );
 

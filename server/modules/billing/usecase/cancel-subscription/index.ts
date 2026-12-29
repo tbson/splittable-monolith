@@ -17,11 +17,11 @@ export type Result =
 
 export async function cancelSubscription(
     db: Db,
-    tenantId: number,
+    workspaceId: number,
     { id }: Input,
     now: Date
 ): Promise<Result> {
-    const subscription = await findSubscription(db, tenantId, id);
+    const subscription = await findSubscription(db, workspaceId, id);
     if (!subscription) return { error: "not_found" };
 
     const decision = decide({ subscription, now });
@@ -40,10 +40,10 @@ export async function cancelSubscription(
 export async function cancelSubscriptionHandler(
     c: Context<AppEnv, string, { out: { param: Input } }>
 ) {
-    const { tenantId } = c.get("member")!; // owner()
+    const { workspaceId } = c.get("member")!; // owner()
     const input = c.req.valid("param");
-    const result = await cancelSubscription(openDb(c.env.DB), tenantId, input, new Date());
-    if (!("error" in result)) await announce(c.env.EVENTS, tenantId, input.id);
+    const result = await cancelSubscription(openDb(c.env.DB), workspaceId, input, new Date());
+    if (!("error" in result)) await announce(c.env.EVENTS, workspaceId, input.id);
     return present(c, result);
 }
 
@@ -51,11 +51,11 @@ export async function cancelSubscriptionHandler(
 // not fail the request: the sweep (announce-cancellations) finds what was missed.
 async function announce(
     events: Queue<SubscriptionCancelled>,
-    tenantId: number,
+    workspaceId: number,
     subscriptionId: number
 ) {
     try {
-        await events.send({ type: "subscription.cancelled", tenantId, subscriptionId });
+        await events.send({ type: "subscription.cancelled", workspaceId, subscriptionId });
     } catch (error) {
         console.error("event not sent", error);
     }

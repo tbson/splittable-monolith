@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { decide } from "./logic.ts";
 
-const member = { id: 7, tenantId: 3, lockedAt: null };
+const member = { id: 7, workspaceId: 3, lockedAt: null };
 const lockedMember = { ...member, lockedAt: new Date("2026-01-01T00:00:00Z") };
 const wrongPassword = { kind: "wrongPassword", error: "invalid_credentials" };
 
@@ -9,7 +9,7 @@ test("the right password gets in", () => {
     expect(decide({ credentialId: 1, hashOk: true, member })).toEqual({
         kind: "accepted",
         credentialId: 1,
-        member: { id: 7, tenantId: 3 }
+        member: { id: 7, workspaceId: 3 }
     });
 });
 

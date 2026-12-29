@@ -2,7 +2,7 @@
 
 Companion code for the book *The Splittable Monolith*: a modular monolith with a functional core and an imperative shell, on Cloudflare Workers and D1.
 
-The product is a team workspace sold by subscription. It is small on purpose: it holds what the book explains, and nothing else.
+The product is a team workspace sold by subscription. It is small on purpose: it holds what the book explains, and nothing else. [docs/product.md](docs/product.md) describes it: features, modules, tables (ERD) and what isn't built.
 
 ## Run it
 
@@ -45,7 +45,7 @@ curl $URL/api/teams -H "cookie: session=$SESSION" -H 'content-type: application/
 curl -X POST $URL/api/subscriptions/2/cancel -H "cookie: session=$SESSION" -H "origin: $URL"
 ```
 
-When the subscription is cancelled, the win-back email appears in the output of `bun run dev`, and the owner's page lists it after a reload. The demo sends no real email. A sweep runs every 5 minutes for events that were lost. To run it now:
+When the subscription is cancelled, the win-back email appears in the output of `bun run dev`, and the owner's page lists it after a reload. The demo sends no real email. The refund is only recorded at first. A scheduled run every 5 minutes pays it, which also appears in the output (no real money moves), and announces again the events that were lost. To start it now:
 
 ```sh
 curl -X POST "$URL/cdn-cgi/local/explorer/api/local/scheduled?worker=splittable-monolith" \
@@ -65,6 +65,7 @@ curl -X POST "$URL/cdn-cgi/local/explorer/api/local/scheduled?worker=splittable-
 | One module reacting to another that doesn't know it | `server/entry/queue.ts` |
 | A row that is its own outbox, and the sweep that reads it | `server/modules/billing/usecase/announce-cancellations/index.ts` |
 | A call to a system that the product doesn't own | `server/external/email/` |
+| Money that goes back after the transaction, and only once | `server/modules/billing/usecase/pay-refunds/index.ts` |
 | A listener that is safe to run twice | `server/modules/marketing/usecase/send-winback/index.ts` |
 | A join that is allowed, because one module owns both tables | `findSends` in `server/modules/marketing/internal/send-repo.ts` |
 | A page typed by the server's routes | `web/src/api.ts` |

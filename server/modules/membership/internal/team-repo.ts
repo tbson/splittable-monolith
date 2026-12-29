@@ -2,15 +2,15 @@ import { and, asc, eq, lt, notExists, sql } from "drizzle-orm";
 import type { Db } from "#server/db/client.ts";
 import { members, teams } from "#server/modules/membership/schema/index.ts";
 
-export async function findTeam(db: Db, tenantId: number, id: number) {
+export async function findTeam(db: Db, workspaceId: number, id: number) {
     return db
         .select({ id: teams.id, subscriptionId: teams.subscriptionId })
         .from(teams)
-        .where(and(eq(teams.id, id), eq(teams.tenantId, tenantId)))
+        .where(and(eq(teams.id, id), eq(teams.workspaceId, workspaceId)))
         .get();
 }
 
-export async function findTeams(db: Db, tenantId: number) {
+export async function findTeams(db: Db, workspaceId: number) {
     return db
         .select({
             id: teams.id,
@@ -19,11 +19,11 @@ export async function findTeams(db: Db, tenantId: number) {
             memberLimit: teams.memberLimit
         })
         .from(teams)
-        .where(eq(teams.tenantId, tenantId))
+        .where(eq(teams.workspaceId, workspaceId))
         .orderBy(asc(teams.id));
 }
 
-type NewTeam = { tenantId: number; subscriptionId: number; name: string; memberLimit: number };
+type NewTeam = { workspaceId: number; subscriptionId: number; name: string; memberLimit: number };
 
 // The unique index decides whether the subscription is free, so two requests can't both take it.
 export async function insertTeam(
