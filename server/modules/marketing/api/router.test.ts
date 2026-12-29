@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { expect, test, vi } from "vitest";
+import { expect, test } from "vitest";
 import { openDb } from "#server/db/client.ts";
 import { cookieOf, send } from "#server/test/client.ts";
 import { startTestD1 } from "#server/test/db.ts";
@@ -8,7 +8,14 @@ import { sendWinback } from "./index.ts";
 
 const d1 = await startTestD1();
 const db = openDb(d1);
-const log = vi.spyOn(console, "log").mockImplementation(() => {});
+
+// Two email services: one that works, and one that is down.
+const works = { sendEmail: async () => {} };
+const isDown = {
+    sendEmail: async () => {
+        throw new Error("the email service is down");
+    }
+};
 
 async function listSendsAs(person: { id: number; workspaceId: number }) {
     return send(d1, "GET", "/api/campaign-sends", { cookie: await cookieOf(person) });
@@ -20,11 +27,8 @@ test("an owner sees the emails of their own workspace, sent or not", async () =>
     expect(await (await listSendsAs(acme.owner)).json()).toEqual({ sends: [] });
 
     const now = new Date();
-    await sendWinback(db, acme, now);
-    log.mockImplementationOnce(() => {
-        throw new Error("the email service is down");
-    });
-    await expect(sendWinback(db, globex, now)).rejects.toThrow("the email service is down");
+    await sendWinback(db, acme, now, works);
+    await expect(sendWinback(db, globex, now, isDown)).rejects.toThrow("the email service is down");
 
     const subject = "Your subscription has ended";
     expect(await (await listSendsAs(acme.owner)).json()).toMatchObject({
@@ -39,6 +43,23 @@ test("someone who isn't an owner is refused", async () => {
     const { workspaceId } = await seedWorkspace(db, "Initech", "owner@initech.test");
     const user = await seedMember(db, workspaceId, "user@initech.test", "USER");
     expect((await listSendsAs(user)).status).toBe(403);
+});
+
+test("the same win-back twice: one email, to the owner", async () => {
+    const workspace = await seedWorkspace(db, "Umbrella", "owner@umbrella.test");
+    const now = new Date();
+    const recipients: string[][] = [];
+    const sendEmail = async ({ to }: { to: string[] }) => void recipients.push(to);
+    expect(await sendWinback(db, workspace, now, { sendEmail })).toBe("sent");
+    expect(await sendWinback(db, workspace, now, { sendEmail })).toBe("already_sent");
+    expect(recipients).toEqual([["owner@umbrella.test"]]);
+});
+
+test("an email that fails is sent by the next try", async () => {
+    const workspace = await seedWorkspace(db, "Soylent", "owner@soylent.test");
+    const now = new Date();
+    await expect(sendWinback(db, workspace, now, isDown)).rejects.toThrow("is down");
+    expect(await sendWinback(db, workspace, now, works)).toBe("sent");
 });
 
 test("without the campaign's row, the event fails and is tried again later", async () => {

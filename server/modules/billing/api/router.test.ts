@@ -1,7 +1,10 @@
 import { sql } from "drizzle-orm";
 import { expect, test } from "vitest";
 import { openDb } from "#server/db/client.ts";
-import { recordCancellation } from "#server/modules/billing/internal/subscription-repo.ts";
+import {
+    findSubscription,
+    recordCancellation
+} from "#server/modules/billing/internal/subscription-repo.ts";
 import { cancelSubscription } from "#server/modules/billing/usecase/cancel-subscription/index.ts";
 import { cookieOf, send } from "#server/test/client.ts";
 import { startTestD1 } from "#server/test/db.ts";
@@ -96,6 +99,21 @@ test("the write refuses by itself when the facts changed after they were loaded"
     const { subscriptionId: id } = await newWorkspace();
     expect(await recordCancellation(db, id, 100, new Date())).toBe("recorded");
     expect(await recordCancellation(db, id, 100, new Date())).toBe("already_cancelled");
+    expect(await refundsOf(id)).toHaveLength(1);
+});
+
+test("another request cancels between the read and the write", async () => {
+    const { workspaceId, subscriptionId: id } = await newWorkspace();
+    const now = new Date();
+    const result = await cancelSubscription(db, workspaceId, { id }, now, {
+        findSubscription: async (...args) => {
+            const found = await findSubscription(...args); // the real one: "active"
+            // The other request:
+            await cancelSubscription(db, workspaceId, { id }, now);
+            return found;
+        }
+    });
+    expect(result).toEqual({ error: "already_cancelled" });
     expect(await refundsOf(id)).toHaveLength(1);
 });
 
