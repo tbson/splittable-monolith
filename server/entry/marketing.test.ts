@@ -31,7 +31,7 @@ async function startTwoSides() {
     const acme = await seedWorkspace(db, "Acme", "owner@acme.test");
     const globex = await seedWorkspace(db, "Globex", "owner@globex.test");
     const env: Env = { ...testEnv(oldSide), MARKETING: openMarketing(newSide) };
-    await syncMarketing(env); // the campaigns
+    await syncMarketing(env); // the templates
     return { env, acme, globex };
 }
 

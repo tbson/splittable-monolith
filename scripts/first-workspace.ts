@@ -21,7 +21,7 @@ export async function firstWorkspaceSql(emailInput: string, password: string, no
         `insert into subscriptions (workspace_id, plan_id, status, starts_at, ends_at, paid_cents)
             select (select max(id) from workspaces), id, 'active', ${start}, ${start + 30 * DAY}, 3000
             from plans where name = 'Small'`,
-        `insert into campaigns (key, subject, body) values ('winback', 'Your subscription has ended',
+        `insert into email_templates (key, subject, body) values ('winback', 'Your subscription has ended',
             'We are sorry to see you go. You are welcome back any time.')
             on conflict (key) do nothing`
     ].join(";\n");

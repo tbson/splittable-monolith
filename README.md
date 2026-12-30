@@ -72,7 +72,7 @@ curl -X POST "$URL/cdn-cgi/local/explorer/api/local/scheduled?worker=splittable-
 | A call to a system that the product doesn't own | `server/external/email/` |
 | Money that goes back after the transaction, and only once | `server/modules/billing/usecase/pay-refunds/index.ts` |
 | A listener that is safe to run twice | `server/modules/marketing/usecase/send-winback/index.ts` |
-| A join that is allowed, because one module owns both tables | `findSends` in `server/modules/marketing/internal/send-repo.ts` |
+| A join that is allowed, because one module owns both tables | `findEmails` in `server/modules/marketing/internal/email-repo.ts` |
 | A page typed by the server's routes | `web/src/api.ts` |
 | Sign-in: four rules, whose order is a rule too | `server/modules/identity/usecase/sign-in/logic.ts` |
 | A lockout that parallel guesses can't pass | `recordFailure` in `server/modules/identity/internal/credential-repo.ts` |
@@ -108,7 +108,7 @@ This puts the app in your own Cloudflare account, for you to try. It has no sign
    bun run deploy
    ```
 
-4. Create the first workspace with you as its owner, and the win-back campaign. This prints your password, once:
+4. Create the first workspace with you as its owner, and the win-back email's template. This prints your password, once:
 
    ```sh
    bunx cf d1 query $D1_ID --sql "$(node scripts/first-workspace.ts you@example.com)"

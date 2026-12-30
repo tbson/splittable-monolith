@@ -1,11 +1,11 @@
 import { expect, test } from "vitest";
 import { openDb } from "#server/db/client.ts";
 import { startTestD1 } from "#server/test/db.ts";
-import { seedCampaign } from "#server/test/seed.ts";
+import { seedTemplate } from "#server/test/seed.ts";
 import { sendWinback } from "./index.ts";
 
 const db = openDb(await startTestD1());
-await seedCampaign(db);
+await seedTemplate(db);
 
 // Two email services: one that works, and one that is down.
 const works = { sendEmail: async () => {} };

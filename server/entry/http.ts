@@ -4,7 +4,7 @@ import { billingRouter } from "#server/modules/billing/api/index.ts";
 import { guard, identityRouter, pub } from "#server/modules/identity/api/index.ts";
 import { membershipRouter } from "#server/modules/membership/api/index.ts";
 import { ErrUtil } from "#server/utils/err-util.ts";
-import { campaignSendsRouter } from "./campaign-sends.ts";
+import { marketingEmailsRouter } from "./marketing-emails.ts";
 
 // Where the modules meet. The guard covers everything under /api, and refuses a route that
 // doesn't say who may call it.
@@ -14,7 +14,7 @@ export const app = new Hono<AppEnv>()
     .route("/api/identity", identityRouter)
     .route("/api/subscriptions", billingRouter)
     .route("/api/teams", membershipRouter)
-    .route("/api/campaign-sends", campaignSendsRouter);
+    .route("/api/marketing-emails", marketingEmailsRouter);
 
 // What the web client knows about the server.
 export type AppType = typeof app;

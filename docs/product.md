@@ -24,13 +24,13 @@ An owner decides about money and people: only an owner cancels the subscription,
 | Identity | Who a person is, where they belong, what they may do | `workspaces`, `users`, `workspaces_users`, `password_credentials` | Nobody |
 | Billing | What a customer pays, owes and gets back | `plans`, `subscriptions`, `invoices`, `payments` | Identity: who is calling |
 | Membership | Teams, the people in them, the limit on their number | `teams`, `members` | Identity: who is calling, is this person in the workspace. Billing: is the subscription active, how many seats |
-| Marketing | The emails that try to win a customer back | `campaigns`, `campaign_sends` | Nobody. `server/entry/` asks Identity and passes the answer on, so Marketing can run as a Worker of its own (`marketing/`) |
+| Marketing | The emails that try to win a customer back | `email_templates`, `marketing_emails` | Nobody. `server/entry/` asks Identity and passes the answer on, so Marketing can run as a Worker of its own (`marketing/`) |
 
 Billing announces `subscription.cancelled` and doesn't know who listens. `server/entry/queue.ts` hands it to Marketing. `bun run graph` draws these dependencies from the code.
 
 ## Tables
 
-An arrow is a foreign key, from the row that holds the id to the row that the id names. Red arrows cross from one module to another. Ids, dates and a few small columns are left out. The drawing shows `main`: on this branch, `campaign_sends` keeps the ids of the workspace and the subscription as plain numbers, without a foreign key.
+An arrow is a foreign key, from the row that holds the id to the row that the id names. Red arrows cross from one module to another. Ids, dates and a few small columns are left out. The drawing shows `main`: on this branch, `marketing_emails` keeps the ids of the workspace and the subscription as plain numbers, without a foreign key.
 
 ![The 12 tables in four modules, with the foreign keys between them](erd.svg)
 
@@ -46,7 +46,7 @@ An arrow is a foreign key, from the row that holds the id to the row that the id
 | Pay the refund | Every 5 minutes | `billing/usecase/pay-refunds` |
 | Announce again what was missed | Every 5 minutes | `billing/usecase/announce-cancellations` |
 | Send the win-back email | The event `subscription.cancelled` | `marketing/usecase/send-winback` |
-| See the emails that were sent | `GET /api/campaign-sends` | `listSends` in `marketing/api`, called by `server/entry/campaign-sends.ts` |
+| See the emails that were sent | `GET /api/marketing-emails` | `listEmails` in `marketing/api`, called by `server/entry/marketing-emails.ts` |
 | See the teams, create one | `GET`, `POST /api/teams` | `membership/usecase/list-teams`, `create-team` |
 | See a team's members, add one | `GET`, `POST /api/teams/:id/members` | `membership/usecase/list-members`, `add-member` |
 

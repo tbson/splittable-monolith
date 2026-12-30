@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "9f9fe09d-2f4d-4ea9-b103-e948b8478fe8",
+  "id": "9e2c8903-c8dc-4a51-8b5a-d79f64df80a2",
   "prevId": "e381f5f0-b18e-46af-ab87-f294a8974dc3",
   "tables": {
     "invoices": {
@@ -304,8 +304,8 @@
           "notNull": false,
           "autoincrement": false
         },
-        "cancellation_announced_at": {
-          "name": "cancellation_announced_at",
+        "cancel_announced_at": {
+          "name": "cancel_announced_at",
           "type": "integer",
           "primaryKey": false,
           "notNull": false,
@@ -334,7 +334,7 @@
             "cancelled_at"
           ],
           "isUnique": false,
-          "where": "\"subscriptions\".\"status\" = 'cancelled' and \"subscriptions\".\"cancellation_announced_at\" is null"
+          "where": "\"subscriptions\".\"status\" = 'cancelled' and \"subscriptions\".\"cancel_announced_at\" is null"
         }
       },
       "foreignKeys": {
@@ -655,98 +655,8 @@
         }
       }
     },
-    "campaign_sends": {
-      "name": "campaign_sends",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "integer",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": true
-        },
-        "campaign_id": {
-          "name": "campaign_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "workspace_id": {
-          "name": "workspace_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "subscription_id": {
-          "name": "subscription_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "sent_at": {
-          "name": "sent_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(unixepoch('subsec') * 1000)"
-        }
-      },
-      "indexes": {
-        "campaign_sends_workspace_idx": {
-          "name": "campaign_sends_workspace_idx",
-          "columns": [
-            "workspace_id"
-          ],
-          "isUnique": false
-        },
-        "campaign_sends_campaign_idx": {
-          "name": "campaign_sends_campaign_idx",
-          "columns": [
-            "campaign_id"
-          ],
-          "isUnique": false
-        },
-        "campaign_sends_subscription_id_campaign_id_key": {
-          "name": "campaign_sends_subscription_id_campaign_id_key",
-          "columns": [
-            "subscription_id",
-            "campaign_id"
-          ],
-          "isUnique": true
-        }
-      },
-      "foreignKeys": {
-        "campaign_sends_campaign_id_campaigns_id_fk": {
-          "name": "campaign_sends_campaign_id_campaigns_id_fk",
-          "tableFrom": "campaign_sends",
-          "tableTo": "campaigns",
-          "columnsFrom": [
-            "campaign_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
-    "campaigns": {
-      "name": "campaigns",
+    "email_templates": {
+      "name": "email_templates",
       "columns": {
         "id": {
           "name": "id",
@@ -786,8 +696,8 @@
         }
       },
       "indexes": {
-        "campaigns_key_unique": {
-          "name": "campaigns_key_unique",
+        "email_templates_key_unique": {
+          "name": "email_templates_key_unique",
           "columns": [
             "key"
           ],
@@ -795,6 +705,122 @@
         }
       },
       "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "marketing_emails": {
+      "name": "marketing_emails",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "template_id": {
+          "name": "template_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "workspace_id": {
+          "name": "workspace_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "subscription_id": {
+          "name": "subscription_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "sent_at": {
+          "name": "sent_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(unixepoch('subsec') * 1000)"
+        }
+      },
+      "indexes": {
+        "marketing_emails_workspace_idx": {
+          "name": "marketing_emails_workspace_idx",
+          "columns": [
+            "workspace_id"
+          ],
+          "isUnique": false
+        },
+        "marketing_emails_template_idx": {
+          "name": "marketing_emails_template_idx",
+          "columns": [
+            "template_id"
+          ],
+          "isUnique": false
+        },
+        "marketing_emails_subscription_id_template_id_key": {
+          "name": "marketing_emails_subscription_id_template_id_key",
+          "columns": [
+            "subscription_id",
+            "template_id"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "marketing_emails_template_id_email_templates_id_fk": {
+          "name": "marketing_emails_template_id_email_templates_id_fk",
+          "tableFrom": "marketing_emails",
+          "tableTo": "email_templates",
+          "columnsFrom": [
+            "template_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "marketing_emails_workspace_id_workspaces_id_fk": {
+          "name": "marketing_emails_workspace_id_workspaces_id_fk",
+          "tableFrom": "marketing_emails",
+          "tableTo": "workspaces",
+          "columnsFrom": [
+            "workspace_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "marketing_emails_subscription_id_subscriptions_id_fk": {
+          "name": "marketing_emails_subscription_id_subscriptions_id_fk",
+          "tableFrom": "marketing_emails",
+          "tableTo": "subscriptions",
+          "columnsFrom": [
+            "subscription_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "checkConstraints": {}

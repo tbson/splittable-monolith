@@ -1,5 +1,5 @@
 import type { MarketingCopy } from "#server/modules/marketing/internal/copy-repo.ts";
-import type { Send } from "#server/modules/marketing/internal/send-repo.ts";
+import type { MarketingEmail } from "#server/modules/marketing/internal/email-repo.ts";
 import type { Input, Result } from "#server/modules/marketing/usecase/send-winback/index.ts";
 
 export type { MarketingCopy };
@@ -8,7 +8,7 @@ export type { MarketingCopy };
 // process or from another Worker, and the caller can't tell.
 export type Marketing = {
     sendWinback(input: Input): Promise<Result>;
-    listSends(workspaceId: number): Promise<Send[]>;
+    listEmails(workspaceId: number): Promise<MarketingEmail[]>;
     // Only while Marketing moves.
     exportCopy(): Promise<MarketingCopy>;
     importCopy(copy: MarketingCopy): Promise<void>;

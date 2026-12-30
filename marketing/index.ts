@@ -13,8 +13,8 @@ export default class extends WorkerEntrypoint<{ DB: D1Database }> implements Mar
     sendWinback(input: Parameters<Marketing["sendWinback"]>[0]) {
         return this.marketing.sendWinback(input);
     }
-    listSends(workspaceId: number) {
-        return this.marketing.listSends(workspaceId);
+    listEmails(workspaceId: number) {
+        return this.marketing.listEmails(workspaceId);
     }
     exportCopy() {
         return this.marketing.exportCopy();

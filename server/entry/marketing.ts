@@ -17,22 +17,22 @@ export async function syncMarketing(env: Env) {
     const toOld = missingFrom(ours, theirs);
     await env.MARKETING.importCopy(toNew);
     await here.importCopy(toOld);
-    const copied = { toNew: toNew.sends.length, toOld: toOld.sends.length };
+    const copied = { toNew: toNew.emails.length, toOld: toOld.emails.length };
     console.log("marketing sync", JSON.stringify(copied));
     return copied;
 }
 
 // The rows of `source` that `target` lacks, or doesn't know to be sent.
 function missingFrom(target: MarketingCopy, source: MarketingCopy): MarketingCopy {
-    const nameOf = (send: MarketingCopy["sends"][number]) =>
-        `${send.subscriptionId} ${send.campaignKey}`;
-    const isSentByName = new Map(target.sends.map((send) => [nameOf(send), send.sentAt !== null]));
-    const keys = new Set(target.campaigns.map(({ key }) => key));
+    const nameOf = (email: MarketingCopy["emails"][number]) =>
+        `${email.subscriptionId} ${email.templateKey}`;
+    const isSentByName = new Map(target.emails.map((email) => [nameOf(email), email.sentAt !== null]));
+    const keys = new Set(target.templates.map(({ key }) => key));
     return {
-        campaigns: source.campaigns.filter(({ key }) => !keys.has(key)),
-        sends: source.sends.filter((send) => {
-            const isSent = isSentByName.get(nameOf(send));
-            return isSent === undefined || (!isSent && send.sentAt !== null);
+        templates: source.templates.filter(({ key }) => !keys.has(key)),
+        emails: source.emails.filter((email) => {
+            const isSent = isSentByName.get(nameOf(email));
+            return isSent === undefined || (!isSent && email.sentAt !== null);
         })
     };
 }
