@@ -21,10 +21,13 @@ export const guard: MiddlewareHandler<AppEnv> = async (c, next) => {
     if (access.has("unmarked")) return ErrUtil.json(c, { error: ErrUtil.FORBIDDEN }, 403);
     if (access.size === 1 && access.has("anyone")) return next();
 
-    const session = await readSession(c, c.env.SESSION_SECRET);
-    if (!session) return ErrUtil.json(c, { error: ErrUtil.NOT_SIGNED_IN }, 401);
+    const found = await readSession(c, c.env.SESSION_SECRET);
+    if (!found) return ErrUtil.json(c, { error: ErrUtil.NOT_SIGNED_IN }, 401);
+    const { session, sentBy } = found;
     // The browser sends the cookie by itself, so the request must prove it comes from our pages.
-    if (!(await isFromOwnPages(c))) return ErrUtil.json(c, { error: ErrUtil.OTHER_SITE }, 403);
+    if (sentBy === "cookie" && !(await isFromOwnPages(c))) {
+        return ErrUtil.json(c, { error: ErrUtil.OTHER_SITE }, 403);
+    }
 
     const member = await findMember(openDb(c.env.DB), session.workspaceId, session.memberId);
     if (!member) return ErrUtil.json(c, { error: ErrUtil.NOT_SIGNED_IN }, 401); // removed since

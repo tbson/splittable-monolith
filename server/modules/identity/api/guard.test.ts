@@ -5,7 +5,7 @@ import { app } from "#server/entry/http.ts";
 import { openDb } from "#server/db/client.ts";
 import type { AppEnv } from "#server/env.ts";
 import { signSession } from "#server/modules/identity/internal/session.ts";
-import { cookieOf, SECRET, send, testEnv } from "#server/test/client.ts";
+import { cookieOf, SECRET, send, sendAsApp, testEnv, tokenOf } from "#server/test/client.ts";
 import { startTestD1 } from "#server/test/db.ts";
 import { seedWorkspace } from "#server/test/seed.ts";
 import { accessByEndpoint } from "./access.ts";
@@ -81,4 +81,17 @@ test("another site can't use your cookie", async () => {
     expect(res.status).toBe(403);
     expect(await res.json()).toMatchObject({ error: "other_site" });
     expect((await send(d1, "POST", path, { cookie })).status).toBe(404); // from our own pages
+});
+
+test("a token in the header needs no origin, because no browser adds it by itself", async () => {
+    const token = await tokenOf(await newOwner());
+    const path = "/api/subscriptions/999999/cancel";
+    expect((await sendAsApp(d1, "POST", path, { token })).status).toBe(404);
+});
+
+test("a bad header isn't saved by a good cookie", async () => {
+    const cookie = await cookieOf(await newOwner());
+    const path = "/api/subscriptions/999999/cancel";
+    expect((await sendAsApp(d1, "POST", path, { token: "forged", cookie })).status).toBe(401);
+    expect((await sendAsApp(d1, "POST", path, { cookie })).status).toBe(403); // the cookie alone
 });

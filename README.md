@@ -32,22 +32,22 @@ The page shows only part of the API. The rest answers to `curl`:
 
 ```sh
 URL=http://localhost:5173
-curl -i $URL/api/identity/sign-in -H 'content-type: application/json' \
+curl $URL/api/identity/sign-in -H 'content-type: application/json' \
   -d '{"email":"owner@acme.test","password":"demo-password"}'
 
-# Copy the value of the session cookie from the answer.
-SESSION=...
+# curl isn't a browser, so the answer holds a token. Copy it.
+TOKEN=...
 
 # Add someone to Acme's team.
-curl $URL/api/teams/1/members -H "cookie: session=$SESSION" -H 'content-type: application/json' \
+curl $URL/api/teams/1/members -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
   -d '{"email":"user@acme.test"}'
 
 # A subscription pays for one team, so a second team is refused.
-curl $URL/api/teams -H "cookie: session=$SESSION" -H 'content-type: application/json' \
+curl $URL/api/teams -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
   -d '{"name":"Sales","subscriptionId":1}'
 
 # Subscription 2 is Globex's. For Acme it doesn't exist.
-curl -X POST $URL/api/subscriptions/2/cancel -H "cookie: session=$SESSION" -H "origin: $URL"
+curl -X POST $URL/api/subscriptions/2/cancel -H "authorization: Bearer $TOKEN"
 ```
 
 When the subscription is cancelled, the win-back email appears in the output of `bun run dev`, and the owner's page lists it after a reload. The demo sends no real email. The refund is only recorded at first. A scheduled run every 5 minutes pays it, which also appears in the output (no real money moves), and announces again the events that were lost. To start it now:
@@ -63,6 +63,7 @@ curl -X POST "$URL/cdn-cgi/local/explorer/api/local/scheduled?worker=splittable-
 |---|---|
 | A decision with no database in it | `server/modules/billing/usecase/cancel-subscription/logic.ts` |
 | The shell that carries it out | `server/modules/billing/usecase/cancel-subscription/index.ts` |
+| One result, two kinds of client: a cookie or a token | `server/modules/identity/usecase/sign-in/pres.ts` |
 | A rule that only the database can hold | `recordCancellation` in `server/modules/billing/internal/subscription-repo.ts` |
 | The same request sent ten times at once | `server/modules/billing/api/router.test.ts` |
 | A limit that ten requests at once can't pass | `insertMember` in `server/modules/membership/internal/team-repo.ts` |
