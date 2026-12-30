@@ -77,4 +77,5 @@ Paths are inside `server/modules/`.
 | A locked or removed person is out at once | When acting | Identity | `identity/api/guard.ts` reads the person on every request | |
 | A browser gets its session in a cookie that page scripts can't read; any other client gets the token itself | When acting | Identity | `identity/usecase/sign-in/pres.ts` | |
 | A request with a cookie must come from our own pages | When acting | Identity | `identity/api/guard.ts` | A token in the `Authorization` header needs no such check: no browser adds it by itself |
+| A workspace has one or more owners, all with the same rights | When acting | Identity | Several: nothing limits them in `workspaces_users`. At least one: not enforced | Nothing can remove, lock or demote a person yet. The first feature that can must keep one owner who isn't locked |
 | A person has at most one primary workspace, the one that signing in opens | At every commit | Identity | The unique index `workspaces_users_primary_key` | |
