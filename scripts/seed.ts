@@ -5,7 +5,7 @@ import { convertV4MiniflareOptions, Miniflare } from "miniflare";
 import { openDb } from "#server/db/client.ts";
 import { addMember } from "#server/modules/membership/usecase/add-member/index.ts";
 import { createTeam } from "#server/modules/membership/usecase/create-team/index.ts";
-import { PASSWORD, seedCampaign, seedMember, seedWorkspace } from "#server/test/seed.ts";
+import { PASSWORD, seedMember, seedTemplate, seedWorkspace } from "#server/test/seed.ts";
 
 const miniflare = new Miniflare(
     convertV4MiniflareOptions({
@@ -19,7 +19,7 @@ const miniflare = new Miniflare(
 );
 try {
     const db = openDb((await miniflare.getD1Database("DB")) as unknown as D1Database);
-    await seedCampaign(db); // also for a database that was seeded before campaigns existed
+    await seedTemplate(db); // also for a database that was seeded before the template existed
     if (await db.get(sql`SELECT id FROM users LIMIT 1`)) {
         console.log("The database already has people in it, so none were added.");
     } else {

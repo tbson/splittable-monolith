@@ -98,7 +98,7 @@ export async function findUnannouncedCancellations(db: Db, cancelledBefore: Date
     return db.all<{ workspaceId: number; subscriptionId: number }>(sql`
         SELECT workspace_id AS workspaceId, id AS subscriptionId
         FROM subscriptions
-        WHERE status = 'cancelled' AND cancellation_announced_at IS NULL
+        WHERE status = 'cancelled' AND cancel_announced_at IS NULL
           AND cancelled_at <= ${cancelledBefore.getTime()}
         ORDER BY cancelled_at
         LIMIT ${limit}
@@ -107,6 +107,6 @@ export async function findUnannouncedCancellations(db: Db, cancelledBefore: Date
 
 export async function recordCancellationAnnounced(db: Db, id: number, now: Date) {
     await db.run(sql`
-        UPDATE subscriptions SET cancellation_announced_at = ${now.getTime()} WHERE id = ${id}
+        UPDATE subscriptions SET cancel_announced_at = ${now.getTime()} WHERE id = ${id}
     `);
 }

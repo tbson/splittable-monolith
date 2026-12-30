@@ -39,7 +39,7 @@ export const subscriptions = sqliteTable(
         cancelledAt: integer("cancelled_at", { mode: "timestamp_ms" }),
         // When everyone who listens had dealt with the cancellation. Empty on a cancelled
         // subscription means "still to be announced", so this row is the outbox.
-        cancellationAnnouncedAt: integer("cancellation_announced_at", { mode: "timestamp_ms" }),
+        cancelAnnouncedAt: integer("cancel_announced_at", { mode: "timestamp_ms" }),
         createdAt: createdAt()
     },
     (t) => [
@@ -47,7 +47,7 @@ export const subscriptions = sqliteTable(
         // Holds only the rows that the sweep looks for, so it is nearly always empty.
         index("subscriptions_unannounced_idx")
             .on(t.cancelledAt)
-            .where(sql`${t.status} = 'cancelled' and ${t.cancellationAnnouncedAt} is null`),
+            .where(sql`${t.status} = 'cancelled' and ${t.cancelAnnouncedAt} is null`),
         check("subscriptions_status_check", sql`${t.status} in ('active', 'cancelled')`),
         check("subscriptions_period_check", sql`${t.endsAt} > ${t.startsAt}`),
         check("subscriptions_paid_check", sql`${t.paidCents} >= 0`),

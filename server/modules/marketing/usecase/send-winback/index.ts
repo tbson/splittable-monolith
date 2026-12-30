@@ -2,10 +2,10 @@ import type { Db } from "#server/db/client.ts";
 import { sendEmail } from "#server/external/email/index.ts";
 import { findOwnerEmails } from "#server/modules/identity/api/index.ts";
 import {
-    findCampaign,
-    insertSendOnce,
+    findTemplate,
+    insertEmailOnce,
     recordSent
-} from "#server/modules/marketing/internal/send-repo.ts";
+} from "#server/modules/marketing/internal/email-repo.ts";
 
 export type Input = { workspaceId: number; subscriptionId: number };
 export type Result = "sent" | "already_sent" | "no_recipient";
@@ -25,20 +25,20 @@ export async function sendWinback(
 
     // Not a failure the business knows about: the app was set up without its data. The event is
     // tried again, so nothing is lost while somebody adds it.
-    const campaign = await findCampaign(db, "winback");
-    if (!campaign) throw new Error('There is no "winback" row in campaigns');
+    const template = await findTemplate(db, "winback");
+    if (!template) throw new Error('There is no "winback" row in email_templates');
 
-    const send = await insertSendOnce(db, { campaignId: campaign.id, workspaceId, subscriptionId });
-    if (send.sentAt) return "already_sent";
+    const email = await insertEmailOnce(db, { templateId: template.id, workspaceId, subscriptionId });
+    if (email.sentAt) return "already_sent";
 
     // If we stop between these two lines, the next try sends the email again, with the same key.
     // The other order could lose it.
     await sendEmail({
-        key: `campaign-send-${send.id}`,
+        key: `marketing-email-${email.id}`,
         to,
-        subject: campaign.subject,
-        text: campaign.body
+        subject: template.subject,
+        text: template.body
     });
-    await recordSent(db, send.id, now);
+    await recordSent(db, email.id, now);
     return "sent";
 }

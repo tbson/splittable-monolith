@@ -48,17 +48,17 @@ async function deliver(...events: AppEvent[]) {
     return answers;
 }
 
-function sendsOf(subscriptionId: number) {
+function marketingEmailsOf(subscriptionId: number) {
     return db.all<{ id: number; workspaceId: number; sentAt: number | null }>(sql`
         SELECT id, workspace_id AS workspaceId, sent_at AS sentAt
-        FROM campaign_sends
+        FROM marketing_emails
         WHERE subscription_id = ${subscriptionId}
     `);
 }
 
 async function isAnnounced(subscriptionId: number) {
     const row = await db.get<{ announcedAt: number | null }>(sql`
-        SELECT cancellation_announced_at AS announcedAt
+        SELECT cancel_announced_at AS announcedAt
         FROM subscriptions
         WHERE id = ${subscriptionId}
     `);
@@ -76,7 +76,7 @@ test("a cancelled subscription brings one win-back email to the workspace's owne
     expect(await isAnnounced(subscriptionId)).toBe(false);
     expect(await deliver(event)).toEqual(["ack"]);
     expect(emails()).toMatchObject([{ to: [ownerEmail, "second-owner@example.test"] }]);
-    expect(await sendsOf(subscriptionId)).toMatchObject([{ workspaceId, sentAt: expect.any(Number) }]);
+    expect(await marketingEmailsOf(subscriptionId)).toMatchObject([{ workspaceId, sentAt: expect.any(Number) }]);
     expect(await isAnnounced(subscriptionId)).toBe(true);
 });
 
@@ -85,17 +85,17 @@ test("the same event again sends nothing", async () => {
     expect(await deliver(event, event)).toEqual(["ack", "ack"]);
     expect(await deliver(event)).toEqual(["ack"]);
     expect(emails()).toHaveLength(1);
-    expect(await sendsOf(subscriptionId)).toHaveLength(1);
+    expect(await marketingEmailsOf(subscriptionId)).toHaveLength(1);
 });
 
 test("the same event ten times at once: one record, and every email has its key", async () => {
     const { subscriptionId, event } = await newCancellation();
     const answers = await Promise.all(Array.from({ length: 10 }, () => deliver(event)));
     expect(answers.flat()).toEqual(Array(10).fill("ack"));
-    const [record, ...others] = await sendsOf(subscriptionId);
+    const [record, ...others] = await marketingEmailsOf(subscriptionId);
     expect(others).toEqual([]);
     const keys = new Set(emails().map((email) => email.key));
-    expect([...keys]).toEqual([`campaign-send-${record!.id}`]);
+    expect([...keys]).toEqual([`marketing-email-${record!.id}`]);
 });
 
 test("an email that fails is tried again, and doesn't stop the next message", async () => {
@@ -105,14 +105,14 @@ test("an email that fails is tried again, and doesn't stop the next message", as
         throw new Error("the email service is down");
     });
     expect(await deliver(first.event, second.event)).toEqual(["retry", "ack"]);
-    expect(await sendsOf(first.subscriptionId)).toMatchObject([{ sentAt: null }]);
+    expect(await marketingEmailsOf(first.subscriptionId)).toMatchObject([{ sentAt: null }]);
     expect(await isAnnounced(first.subscriptionId)).toBe(false);
     expect(await isAnnounced(second.subscriptionId)).toBe(true);
 
     log.mockClear();
     expect(await deliver(first.event)).toEqual(["ack"]);
     expect(emails()).toMatchObject([{ to: [first.ownerEmail] }]);
-    expect(await sendsOf(first.subscriptionId)).toHaveLength(1);
+    expect(await marketingEmailsOf(first.subscriptionId)).toHaveLength(1);
     expect(await isAnnounced(first.subscriptionId)).toBe(true);
 });
 

@@ -30,18 +30,18 @@ export async function seedMember(db: Db, workspaceId: number, email: string, rol
     return { id, workspaceId, userId: user.id };
 }
 
-export async function seedCampaign(db: Db) {
+export async function seedTemplate(db: Db) {
     const subject = "Your subscription has ended";
     const body = "We're sorry to see you go. You are welcome back any time.";
     await db.run(sql`
-        INSERT INTO campaigns (key, subject, body) VALUES ('winback', ${subject}, ${body})
+        INSERT INTO email_templates (key, subject, body) VALUES ('winback', ${subject}, ${body})
         ON CONFLICT (key) DO NOTHING
     `);
 }
 
 // A workspace with an owner, and a subscription 10 days into a period of 30 days that cost 30.00.
 export async function seedWorkspace(db: Db, name: string, ownerEmail: string) {
-    await seedCampaign(db);
+    await seedTemplate(db);
     const workspace = await db.get<{ id: number }>(sql`
         INSERT INTO workspaces (name) VALUES (${name}) RETURNING id
     `);

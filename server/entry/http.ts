@@ -14,7 +14,7 @@ export const app = new Hono<AppEnv>()
     .route("/api/identity", identityRouter)
     .route("/api/subscriptions", billingRouter)
     .route("/api/teams", membershipRouter)
-    .route("/api/campaign-sends", marketingRouter);
+    .route("/api/marketing-emails", marketingRouter);
 
 // What the web client knows about the server.
 export type AppType = typeof app;
