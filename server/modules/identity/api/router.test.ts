@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { expect, test } from "vitest";
 import { openDb } from "#server/db/client.ts";
-import { send } from "#server/test/client.ts";
+import { send, sendAsApp } from "#server/test/client.ts";
 import { startTestD1 } from "#server/test/db.ts";
 import { PASSWORD, seedPerson, seedWorkspace } from "#server/test/seed.ts";
 
@@ -32,6 +32,7 @@ test("signing in opens your workspace, and scripts can't read the cookie", async
     expect(cookie).toContain("HttpOnly");
     expect(cookie).toContain("Secure");
     expect(cookie).toContain("SameSite=Lax");
+    expect(await res.json()).toEqual({ ok: true }); // the token is in the cookie only
 
     const me = await send(d1, "GET", "/api/identity/me", { cookie: cookie.split(";")[0] });
     expect(await me.json()).toEqual({
@@ -39,6 +40,18 @@ test("signing in opens your workspace, and scripts can't read the cookie", async
         workspace: "Acme",
         role: "OWNER"
     });
+});
+
+test("a client that isn't a browser gets the token, and signs its requests with it", async () => {
+    await seedWorkspace(db, "Mobile", "mobile@example.test");
+    const body = { email: "mobile@example.test", password: PASSWORD };
+    const res = await sendAsApp(d1, "POST", "/api/identity/sign-in", { body });
+    expect(res.status).toBe(200);
+    expect(res.headers.get("set-cookie")).toBeNull();
+    const { token } = (await res.json()) as { token: string };
+
+    const me = await sendAsApp(d1, "GET", "/api/identity/me", { token });
+    expect(await me.json()).toMatchObject({ email: "mobile@example.test", workspace: "Mobile" });
 });
 
 test("an unknown email and a wrong password get the same answer", async () => {

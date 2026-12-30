@@ -17,15 +17,28 @@ export async function signSession(session: Session, secret: string, now: Date) {
     return sign({ ...session, exp: expiresAt }, secret, "HS256");
 }
 
-// The session in the request's cookie. Undefined when it is missing, forged or expired.
-export async function readSession(c: Context, secret: string): Promise<Session | undefined> {
+// How the token came: the browser adds a cookie by itself, but a client must add a header on purpose.
+export type SentBy = "cookie" | "header";
+
+// The session of the request. Undefined when it is missing, forged or expired.
+export async function readSession(
+    c: Context,
+    secret: string
+): Promise<{ session: Session; sentBy: SentBy } | undefined> {
     requireSecret(secret);
-    const token = getCookie(c, COOKIE);
+    const { token, sentBy } = readToken(c);
     if (!token) return undefined;
     const claims = await verify(token, secret, "HS256").catch(() => undefined);
     const { memberId, workspaceId } = claims ?? {};
     if (typeof memberId !== "number" || typeof workspaceId !== "number") return undefined;
-    return { memberId, workspaceId };
+    return { session: { memberId, workspaceId }, sentBy };
+}
+
+// A request with the header is judged by the header alone, also when it has a cookie too.
+function readToken(c: Context): { token: string | undefined; sentBy: SentBy } {
+    const header = c.req.header("authorization");
+    if (header === undefined) return { token: getCookie(c, COOKIE), sentBy: "cookie" };
+    return { token: /^Bearer +(\S+)$/i.exec(header)?.[1], sentBy: "header" };
 }
 
 export function setSessionCookie(c: Context, token: string) {

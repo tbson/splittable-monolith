@@ -38,7 +38,7 @@ An arrow is a foreign key, from the row that holds the id to the row that the id
 
 | Feature | Route or trigger | Use case |
 |---|---|---|
-| Sign in, with a wait after five wrong passwords | `POST /api/identity/sign-in` | `identity/usecase/sign-in` |
+| Sign in, with a wait after five wrong passwords. A browser gets a cookie, any other client a token | `POST /api/identity/sign-in` | `identity/usecase/sign-in` |
 | Sign out | `POST /api/identity/sign-out` | `identity/usecase/sign-out` |
 | Who am I | `GET /api/identity/me` | `identity/usecase/who-am-i` |
 | See the subscriptions | `GET /api/subscriptions` | `billing/usecase/list-subscriptions` |
