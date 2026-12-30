@@ -22,12 +22,13 @@ export async function recordFailure(
     maxFailures: number,
     lockoutMs: number
 ): Promise<FailureOutcome> {
-    const lockStart = now.getTime() - lockoutMs;
+    const nowMs = now.getTime();
+    const lockStart = nowMs - lockoutMs;
     const recorded = await db.all(sql`
         UPDATE password_credentials
-        SET failed_count = failed_count + 1, last_failed_at = ${now.getTime()}
+        SET failed_count = failed_count + 1, last_failed_at = ${nowMs}
         WHERE id = ${id}
-          AND NOT (failed_count >= ${maxFailures} AND last_failed_at > ${lockStart})
+          AND (failed_count < ${maxFailures} OR last_failed_at <= ${lockStart})
         RETURNING id
     `);
     if (recorded.length > 0) return { kind: "recorded" };
@@ -36,7 +37,7 @@ export async function recordFailure(
     const credential = await db.get<{ lastFailedAt: number | null } | undefined>(sql`
         SELECT last_failed_at AS lastFailedAt FROM password_credentials WHERE id = ${id}
     `);
-    const lockedAt = credential?.lastFailedAt ?? now.getTime();
+    const lockedAt = credential?.lastFailedAt ?? nowMs;
     return { kind: "lockedOut", unlocksAt: new Date(lockedAt + lockoutMs) };
 }
 

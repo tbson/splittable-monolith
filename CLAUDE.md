@@ -73,6 +73,7 @@ Change only the tables in `schema/`. A person generates the migration (`bun run 
 - `#server/...` for another folder, `./` for the same folder, never `../`.
 - A function that writes has a verb that says so (`recordCancellation`).
 - An outcome with more than one meaning is a union of names, not a boolean.
+- Say it in the positive: `isActive`, not `isNotActive`. Never negate a group: `a < 5 || b`, not `!(a >= 5 && !b)`. The same goes for SQL. One plain negative (`if (!member) return`, `NOT EXISTS`) is fine.
 - Tests run on the real D1 engine (`server/test/db.ts`). A rule held by the database gets a test with requests in parallel.
 - A use case imports its functions. It takes one as a last parameter for two reasons only: a test must replace a call to a system we don't own (`{ sendEmail } = deps` in `send-winback`), or step in between two steps (`{ findSubscription } = deps` in `cancel-subscription`). Never use it to fake a repository: only the database proves a data rule.
 
