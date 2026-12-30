@@ -7,9 +7,9 @@ The code of a book. A reader must be able to follow every file, so keep it small
 `server/modules/<name>/` has up to five folders. `server/boundaries.test.ts` enforces the imports.
 
 - `schema/`: Drizzle tables. May import another module's `schema/`, only to declare a foreign key.
-- `core/`: Pure rules that several use cases of the module share.
+- `shared-logic/`: Pure logic that several use cases of the module share. It answers a question for their cores and decides nothing. SQL stays in `internal/`.
 - `internal/`: Queries. The only place that queries, and only the module's own tables.
-- `usecase/<name>/`: `index.ts` (the shell and its handler, and the types it takes and returns), `vldt.ts` (the shape of the input), `pres.ts` (the result as a response), and `logic.ts` when there are rules. Never imports another use case.
+- `usecase/<name>/`: `index.ts` (the shell and its handler, and the types it takes and returns), `vldt.ts` (the shape of the input), `pres.ts` (the result as a response), and `core.ts` when there are rules. Never imports another use case.
 - `api/`: The door. The only folder that other modules and `server/entry/` may import.
 
 `server/entry/` holds the entry points, where work starts: `http.ts` (a request), `queue.ts` (an event) and `cron.ts` (the schedule). Each one receives, then calls a module's `api/`: no rules, no queries. Modules meet there. Modules never import it.
@@ -23,8 +23,8 @@ A module is named after a domain or an activity (Billing), a table after things 
 ## Use cases
 
 - Load the facts, decide, carry out the decision.
-- `logic.ts` exports `decide(facts): Decision`. It is pure: no waiting, no clock, no database. The time is a fact, so the shell passes `now`.
-- No rules, no `logic.ts`.
+- `core.ts` exports `decide(facts): Decision`. It is pure: no waiting, no clock, no database. The time is a fact, so the shell passes `now`.
+- No rules, no `core.ts`.
 - The shell is a `switch` on the decision's `kind` that returns in every case.
 - A rule that must hold while others write goes in the database: a constraint, or a conditional write that reports its outcome.
 
@@ -54,7 +54,7 @@ A module is named after a domain or an activity (Billing), a table after things 
 
 ## Business rules
 
-Read `docs/business-rules.md` before you add or change a rule, and update it in the same commit. Never invent a rule: ask.
+Read `docs/business-rules.md` before you add or change a rule, and update it in the same commit. `server/business-rules.test.ts` fails when a place named under "Enforced in" no longer exists. Never invent a rule: ask.
 
 ## Queries
 

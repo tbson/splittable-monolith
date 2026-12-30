@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { decide } from "./logic.ts";
+import { decide } from "./core.ts";
 
 const member = { id: 7, workspaceId: 3, lockedAt: null };
 const lockedMember = { ...member, lockedAt: new Date("2026-01-01T00:00:00Z") };

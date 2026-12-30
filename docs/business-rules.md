@@ -21,7 +21,7 @@ Paths are inside `server/modules/`.
 
 | Rule | Must be true | Module | Enforced in | Status |
 |---|---|---|---|---|
-| The refund is prorated by the time left, rounded down to a cent | When computed | Billing | `billing/usecase/cancel-subscription/logic.ts` | |
+| The refund is prorated by the time left, rounded down to a cent | When computed | Billing | `billing/usecase/cancel-subscription/core.ts` | |
 | A subscription is cancelled once, and refunded at most once | At every commit | Billing | `recordCancellation`; the unique index `payments_refund_key` | |
 | A refund is paid back through the payment service, once | Eventually | Billing | `billing/usecase/pay-refunds/`, every 5 minutes; the same key on every try | The demo writes the refund to the log |
 
@@ -54,7 +54,7 @@ Paths are inside `server/modules/`.
 
 | Rule | Must be true | Module | Enforced in | Status |
 |---|---|---|---|---|
-| A team starts, and a member is added, only while the subscription is active | When acting | Membership asks Billing | `refusalToGrow` in `membership/core/growth.ts`, used by `create-team` and `add-member` | Someone added in the same moment as a cancellation is accepted, so the two modules can stay apart |
+| A team starts, and a member is added, only while the subscription is active | When acting | Membership asks Billing | `refusalToGrow` in `membership/shared-logic/growth.ts`, used by `create-team` and `add-member` | Someone added in the same moment as a cancellation is accepted, so the two modules can stay apart |
 | Active means not cancelled, and inside the paid period | When computed | Billing | `isSubscriptionActive` in `billing/internal/subscription-repo.ts` | |
 | A subscription pays for one team | At every commit | Membership | The unique index on `teams.subscription_id` | |
 
@@ -71,8 +71,8 @@ Paths are inside `server/modules/`.
 |---|---|---|---|---|
 | A route is closed until it says who may call it | When acting | Identity | `identity/api/guard.ts` | |
 | Nobody reaches another workspace's data | When acting | All | The workspace comes from the session; every query on an id from outside takes `workspaceId` | |
-| An unknown email answers like a wrong password | When acting | Identity | `identity/usecase/sign-in/logic.ts` | |
-| "Locked" is told only to someone with the right password | When acting | Identity | `identity/usecase/sign-in/logic.ts` | |
+| An unknown email answers like a wrong password | When acting | Identity | `identity/usecase/sign-in/core.ts` | |
+| "Locked" is told only to someone with the right password | When acting | Identity | `identity/usecase/sign-in/core.ts` | |
 | Five wrong passwords in a row, then a wait of 15 minutes | At every commit | Identity | `recordFailure` in `identity/internal/credential-repo.ts`; numbers in `identity/usecase/sign-in/index.ts` | After the wait, one more wrong password starts a new one |
 | A locked or removed person is out at once | When acting | Identity | `identity/api/guard.ts` reads the person on every request | |
 | A browser gets its session in a cookie that page scripts can't read; any other client gets the token itself | When acting | Identity | `identity/usecase/sign-in/pres.ts` | |

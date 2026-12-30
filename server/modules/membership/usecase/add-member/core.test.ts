@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { decide } from "./logic.ts";
+import { decide } from "./core.ts";
 
 test("a person who isn't in the team yet is added", () => {
     expect(decide({ subscriptionActive: true, alreadyMember: false })).toEqual({ kind: "add" });

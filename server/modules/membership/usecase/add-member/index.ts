@@ -5,7 +5,7 @@ import { isSubscriptionActive } from "#server/modules/billing/api/index.ts";
 import { findUserIdByEmail } from "#server/modules/identity/api/index.ts";
 import { findTeam, insertMember, isMember } from "#server/modules/membership/internal/team-repo.ts";
 import type { ErrOf } from "#server/utils/err-util.ts";
-import { decide } from "./logic.ts";
+import { decide } from "./core.ts";
 import { present } from "./pres.ts";
 
 export type Params = { id: number };

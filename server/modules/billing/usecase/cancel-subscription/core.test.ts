@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { decide } from "./logic.ts";
+import { decide } from "./core.ts";
 
 const subscription = {
     status: "active" as const,

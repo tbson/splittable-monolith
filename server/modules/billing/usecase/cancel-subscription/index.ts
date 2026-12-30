@@ -7,7 +7,7 @@ import {
     recordCancellation
 } from "#server/modules/billing/internal/subscription-repo.ts";
 import type { ErrOf } from "#server/utils/err-util.ts";
-import { decide } from "./logic.ts";
+import { decide } from "./core.ts";
 import { present } from "./pres.ts";
 
 export type Input = { id: number };
