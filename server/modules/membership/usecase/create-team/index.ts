@@ -4,7 +4,7 @@ import type { AppEnv } from "#server/env.ts";
 import { findSeatLimit, isSubscriptionActive } from "#server/modules/billing/api/index.ts";
 import { insertTeam } from "#server/modules/membership/internal/team-repo.ts";
 import type { ErrOf } from "#server/utils/err-util.ts";
-import { decide } from "./logic.ts";
+import { decide } from "./core.ts";
 import { present } from "./pres.ts";
 
 export type Input = { name: string; subscriptionId: number };

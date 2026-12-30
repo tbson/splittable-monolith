@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { decide } from "./logic.ts";
+import { decide } from "./core.ts";
 
 test("a team may have as many members as its subscription has seats", () => {
     expect(decide({ subscriptionActive: true, seatLimit: 5 })).toEqual({

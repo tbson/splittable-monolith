@@ -12,16 +12,16 @@ import {
 
 // The architecture, as rules that can fail. CLAUDE.md explains them; this file enforces them.
 //
-//   schema/     tables. May import any module's schema/, to declare a foreign key.
-//   core/       pure rules that several use cases of the module share.
-//   internal/   the only place that queries, in SQL that names only the module's own tables.
-//   usecase/    one folder per use case. Never imports another use case, a table or drizzle.
-//   api/        the module's door: the only folder that others may import.
+//   schema/        tables. May import any module's schema/, to declare a foreign key.
+//   shared-logic/  pure logic that several use cases of the module share.
+//   internal/      the only place that queries, in SQL that names only the module's own tables.
+//   usecase/       one folder per use case. Never imports another use case, a table or drizzle.
+//   api/           the module's door: the only folder that others may import.
 //
 // Beside the modules, external/<service>/ holds every call to a system that we don't own. It knows
 // no module and no database, and index.ts is its door.
 
-const LAYERS = ["schema", "core", "internal", "usecase", "api"];
+const LAYERS = ["schema", "shared-logic", "internal", "usecase", "api"];
 
 // Who may depend on whom, by a call or a foreign key. A new dependency is an edit here, which
 // somebody reviews. Without the list, it is an import that nobody notices.
@@ -62,9 +62,10 @@ function mayUseService(from: Place | null, service: string, target: string) {
     return EXTERNAL_USERS[service]?.includes(from.module) ?? false;
 }
 
-function isCore(path: string) {
+function mustBePure(path: string) {
     const place = placeOf(path);
-    return place?.layer === "core" || (place?.layer === "usecase" && basename(path) === "logic.ts");
+    if (place?.layer === "shared-logic") return true;
+    return place?.layer === "usecase" && basename(path) === "core.ts";
 }
 
 // Which module owns each table, read from the schema folders.
@@ -135,16 +136,17 @@ function violations(files: Files): string[] {
             if (to && !mayImport(from, to)) found.push(`${path}: may not import ${spec}`);
             if (to && path.startsWith("utils/")) found.push(`${path}: utils know no module (${spec})`);
         }
-        if (isCore(path)) {
+        if (mustBePure(path)) {
             for (const m of code.matchAll(
                 /\b(async|await|Promise|fetch\(|Date\.now|new Date\(\)|Math\.random|crypto\.)/g
             )) {
-                found.push(`${path}: the core is pure, but uses ${m[1]}`);
+                found.push(`${path}: must be pure, but uses ${m[1]}`);
             }
             for (const { spec, typeOnly } of importsOf(source)) {
                 const target = targetOf(path, spec);
-                const pure = target?.startsWith("utils/") || target?.startsWith(`modules/${from!.module}/core/`);
-                if (!typeOnly && !pure) found.push(`${path}: the core is pure, but imports ${spec}`);
+                const sharedLogic = `modules/${from!.module}/shared-logic/`;
+                const pure = target?.startsWith("utils/") || target?.startsWith(sharedLogic);
+                if (!typeOnly && !pure) found.push(`${path}: must be pure, but imports ${spec}`);
             }
         }
     }
@@ -222,9 +224,9 @@ const REFUSED: [name: string, path: string, source: string][] = [
     ["a use case that reads a table", "modules/a/usecase/x/index.ts", 'import { t } from "#server/modules/a/schema/index.ts";'],
     ["a use case that calls another", "modules/a/usecase/x/index.ts", 'import { y } from "#server/modules/a/usecase/y/index.ts";'],
     ["a use case that queries", "modules/a/usecase/x/index.ts", 'import { sql } from "drizzle-orm";'],
-    ["a core that waits", "modules/a/usecase/x/logic.ts", "export async function decide() {}"],
-    ["a core that reads the clock", "modules/a/usecase/x/logic.ts", "export const now = Date.now();"],
-    ["a core with a package", "modules/a/core/x.ts", 'import { Hono } from "hono";'],
+    ["a core that waits", "modules/a/usecase/x/core.ts", "export async function decide() {}"],
+    ["a core that reads the clock", "modules/a/usecase/x/core.ts", "export const now = Date.now();"],
+    ["shared logic with a package", "modules/a/shared-logic/x.ts", 'import { Hono } from "hono";'],
     ["a util that knows a module", "utils/x-util.ts", 'import { x } from "#server/modules/a/api/index.ts";'],
     ["an external service that knows a module", "external/email/x.ts", 'import { x } from "#server/modules/a/api/index.ts";'],
     ["an external service that queries", "external/email/x.ts", 'import { sql } from "drizzle-orm";'],
@@ -252,10 +254,10 @@ test("refused: another module's table in a query", () => {
 const ALLOWED: [name: string, path: string, source: string][] = [
     ["another module's api", "modules/a/usecase/x/index.ts", 'import { x } from "#server/modules/b/api/index.ts";'],
     ["a foreign key across modules", "modules/a/schema/index.ts", 'import { t } from "#server/modules/b/schema/index.ts";'],
-    ["a core with a type from outside", "modules/a/usecase/x/logic.ts", 'import type { Db } from "#server/db/client.ts";'],
+    ["a core with a type from outside", "modules/a/usecase/x/core.ts", 'import type { Db } from "#server/db/client.ts";'],
     ["a service, from a module on its list", "modules/marketing/usecase/x/index.ts", 'import { x } from "#server/external/email/index.ts";'],
     ["a call to another system, in its adapter", "external/email/x.ts", 'const answer = await fetch("https://example.test");'],
-    ["a comment about a Promise", "modules/a/usecase/x/logic.ts", "// No Promise in here."]
+    ["a comment about a Promise", "modules/a/usecase/x/core.ts", "// No Promise in here."]
 ];
 test.each(ALLOWED)("allowed: %s", (_name, path, source) => {
     expect(violations(new Map([[path, source]]))).toEqual([]);

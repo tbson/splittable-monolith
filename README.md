@@ -61,7 +61,7 @@ curl -X POST "$URL/cdn-cgi/local/explorer/api/local/scheduled?worker=splittable-
 
 | To see | Open |
 |---|---|
-| A decision with no database in it | `server/modules/billing/usecase/cancel-subscription/logic.ts` |
+| A decision with no database in it | `server/modules/billing/usecase/cancel-subscription/core.ts` |
 | The shell that carries it out | `server/modules/billing/usecase/cancel-subscription/index.ts` |
 | One result, two kinds of client: a cookie or a token | `server/modules/identity/usecase/sign-in/pres.ts` |
 | A rule that only the database can hold | `recordCancellation` in `server/modules/billing/internal/subscription-repo.ts` |
@@ -75,7 +75,7 @@ curl -X POST "$URL/cdn-cgi/local/explorer/api/local/scheduled?worker=splittable-
 | A listener that is safe to run twice | `server/modules/marketing/usecase/send-winback/index.ts` |
 | A join that is allowed, because one module owns both tables | `findEmails` in `server/modules/marketing/internal/email-repo.ts` |
 | A page typed by the server's routes | `web/src/api.ts` |
-| Sign-in: four rules, whose order is a rule too | `server/modules/identity/usecase/sign-in/logic.ts` |
+| Sign-in: four rules, whose order is a rule too | `server/modules/identity/usecase/sign-in/core.ts` |
 | A lockout that parallel guesses can't pass | `recordFailure` in `server/modules/identity/internal/credential-repo.ts` |
 | A route that forgot to say who may call it, refused | `server/modules/identity/api/guard.ts` |
 | The architecture as a test that can fail | `server/boundaries.test.ts` |

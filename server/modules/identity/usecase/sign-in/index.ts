@@ -10,7 +10,7 @@ import { findPrimaryMember } from "#server/modules/identity/internal/member-repo
 import { DUMMY_HASH, isPasswordCorrect } from "#server/modules/identity/internal/password.ts";
 import { signSession } from "#server/modules/identity/internal/session.ts";
 import type { ErrOf } from "#server/utils/err-util.ts";
-import { decide } from "./logic.ts";
+import { decide } from "./core.ts";
 import { present } from "./pres.ts";
 
 const MAX_FAILURES = 5;

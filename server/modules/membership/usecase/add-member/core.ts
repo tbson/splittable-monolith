@@ -1,4 +1,4 @@
-import { refusalToGrow } from "#server/modules/membership/core/growth.ts";
+import { refusalToGrow } from "#server/modules/membership/shared-logic/growth.ts";
 
 export type Facts = {
     subscriptionActive: boolean;
