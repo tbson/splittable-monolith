@@ -6,7 +6,8 @@ import { cookieOf, send } from "#server/test/client.ts";
 import { startTestD1 } from "#server/test/db.ts";
 import { fakeQueue } from "#server/test/queue.ts";
 import { seedWorkspace } from "#server/test/seed.ts";
-import { announceCancellations, recordCancellationAnnounced } from "./index.ts";
+import { announceCancellations } from "#server/modules/billing/api/task/announce-cancellations.ts";
+import { closeAnnouncement } from "#server/modules/billing/api/task/close-announcement.ts";
 
 const MINUTE = 60_000;
 const d1 = await startTestD1();
@@ -45,9 +46,9 @@ test("the sweep announces what nobody finished, oldest first, until it is record
     // Sending isn't enough: a message can fail for good.
     expect(await sweep(now)).toHaveLength(2);
 
-    await recordCancellationAnnounced(db, older.subscriptionId, now);
+    await closeAnnouncement(db, older.subscriptionId, now);
     expect(await sweep(now)).toEqual([{ type, ...newer }]);
-    await recordCancellationAnnounced(db, newer.subscriptionId, now);
+    await closeAnnouncement(db, newer.subscriptionId, now);
     expect(await sweep(now)).toEqual([]);
 });
 
