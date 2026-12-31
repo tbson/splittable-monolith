@@ -13,6 +13,9 @@ export {
     findOwnerEmails,
     findUserIdByEmail
 } from "#server/modules/identity/internal/member-repo.ts";
+export {
+    deleteQuietSignInFailures
+} from "#server/modules/identity/internal/sign-in-failure-repo.ts";
 
 export const identityRouter = new Hono<AppEnv>()
     .post("/sign-in", pub(), signInVldt, signInHandler)

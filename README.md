@@ -76,7 +76,7 @@ curl -X POST "$URL/cdn-cgi/local/explorer/api/local/scheduled?worker=splittable-
 | A join that is allowed, because one module owns both tables | `findEmails` in `server/modules/marketing/internal/email-repo.ts` |
 | A page typed by the server's routes | `web/src/api.ts` |
 | Sign-in: four rules, whose order is a rule too | `server/modules/identity/usecase/sign-in/core.ts` |
-| A lockout that parallel guesses can't pass | `recordFailureInAdvance` in `server/modules/identity/internal/credential-repo.ts` |
+| A lockout that parallel guesses can't pass | `recordFailureInAdvance` in `server/modules/identity/internal/sign-in-failure-repo.ts` |
 | A route that forgot to say who may call it, refused | `server/modules/identity/api/guard.ts` |
 | The architecture as a test that can fail | `server/boundaries.test.ts` |
 | Which module depends on which, as a graph (`bun run graph`) | `scripts/module-graph.ts` |

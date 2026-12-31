@@ -8,5 +8,6 @@ export class InputUtil {
         .regex(/^[1-9]\d{0,14}$/)
         .transform(Number);
 
-    static readonly email = z.string().trim().toLowerCase().pipe(z.email());
+    // 254: the longest an address can be.
+    static readonly email = z.string().trim().toLowerCase().max(254).pipe(z.email());
 }
