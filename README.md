@@ -59,7 +59,7 @@ curl -X POST "$URL/cdn-cgi/local/explorer/api/local/scheduled?worker=splittable-
 | A decision with no database in it | `server/modules/billing/usecase/cancel-subscription/core.ts` |
 | The shell that carries it out | `server/modules/billing/usecase/cancel-subscription/index.ts` |
 | One result, two kinds of client: a cookie or a token | `server/modules/identity/usecase/sign-in/pres.ts` |
-| A rule that only the database can hold | `recordCancellationUnlessUnpaid` in `server/modules/billing/internal/subscription-repo.ts` |
+| A rule that only the database can hold | `cancelUnlessUnpaid` in `server/modules/billing/internal/subscription-repo.ts` |
 | The same request sent ten times at once | `server/modules/billing/api/router.test.ts` |
 | A limit that ten requests at once can't pass | `insertMember` in `server/modules/membership/internal/team-repo.ts` |
 | One module asking another | `server/modules/membership/usecase/add-member/index.ts` |

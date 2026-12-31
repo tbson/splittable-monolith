@@ -15,14 +15,14 @@ Paths are inside `server/modules/`.
 
 | Rule | Must be true | Module | Enforced in | Status |
 |---|---|---|---|---|
-| No cancelled subscription has an unpaid invoice | At every commit | Billing | `recordCancellationUnlessUnpaid` in `billing/internal/subscription-repo.ts` | Cancelling respects it. Creating an invoice must too, once it is built |
+| No cancelled subscription has an unpaid invoice | At every commit | Billing | `cancelUnlessUnpaid` in `billing/internal/subscription-repo.ts` | Cancelling respects it. Creating an invoice must too, once it is built |
 
 ## People pay only for what they use
 
 | Rule | Must be true | Module | Enforced in | Status |
 |---|---|---|---|---|
 | The refund is prorated by the time left, rounded down to a cent | When computed | Billing | `billing/usecase/cancel-subscription/core.ts` | |
-| A subscription is cancelled once, and refunded at most once | At every commit | Billing | `recordCancellationUnlessUnpaid`; the unique index `payments_refund_key` | |
+| A subscription is cancelled once, and refunded at most once | At every commit | Billing | `cancelUnlessUnpaid`; the unique index `payments_refund_key` | |
 | A refund is paid back through the payment service, once | Eventually | Billing | `billing/usecase/pay-refunds/`, every 5 minutes; the same key on every try | The demo writes the refund to the log |
 
 ## Try to win customers back

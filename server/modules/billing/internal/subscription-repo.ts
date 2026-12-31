@@ -54,11 +54,11 @@ export async function isSubscriptionActive(db: Db, workspaceId: number, id: numb
     return row !== undefined;
 }
 
-export type CancellationOutcome = "recorded" | "already_cancelled" | "unpaid_invoice";
+export type CancellationOutcome = "cancelled" | "already_cancelled" | "unpaid_invoice";
 
 // Cancels the subscription and records the refund that is still to be paid: both or neither.
 // The write checks the rules again, because the facts may have changed since they were loaded.
-export async function recordCancellationUnlessUnpaid(
+export async function cancelUnlessUnpaid(
     db: Db,
     id: number,
     refundCents: number,
@@ -83,7 +83,7 @@ export async function recordCancellationUnlessUnpaid(
             RETURNING id
         `
     ]);
-    if (cancelled.length > 0) return "recorded";
+    if (cancelled.length > 0) return "cancelled";
 
     // Refused. Find out why, for the message only: the refusal itself already happened.
     const current = await db.get<{ status: Status } | undefined>(sql`
