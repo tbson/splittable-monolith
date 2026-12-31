@@ -9,6 +9,10 @@ import { pub, signedIn } from "./access.ts";
 export { owner, pub, signedIn } from "./access.ts";
 export { guard } from "./guard.ts";
 export {
+    firstWorkspaceStatements,
+    newestWorkspaceId
+} from "#server/modules/identity/internal/first-workspace.ts";
+export {
     findEmails,
     findOwnerEmails,
     findUserIdByEmail

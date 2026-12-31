@@ -10,9 +10,11 @@ The code of a book. A reader must be able to follow every file, so keep it small
 - `shared-logic/`: Pure logic that several use cases of the module share. It answers a question for their cores and decides nothing. SQL stays in `internal/`.
 - `internal/`: Queries. The only place that queries, and only the module's own tables.
 - `usecase/<name>/`: `index.ts` (the shell and its handler, and the types it takes and returns), `vldt.ts` (the shape of the input), `pres.ts` (the result as a response), and `core.ts` when there are rules. Never imports another use case.
-- `api/`: The door. The only folder that other modules and `server/entry/` may import.
+- `api/`: The door. The only folder that other modules, `server/entry/` and `scripts/` may import.
 
 `server/entry/` holds the entry points, where work starts: `http.ts` (a request), `queue.ts` (an event) and `cron.ts` (the schedule). Each one receives, then calls a module's `api/`: no rules, no queries. Modules meet there. Modules never import it.
+
+A command that a person types is an entry point too, when it does the product's work: `scripts/first-workspace.ts`. It runs on a person's computer, outside the app, so it lives in `scripts/`. The same rule applies: it reads the arguments, calls the modules' `api/` and prints the result. The other scripts are tools for developers. `seed.ts` writes demo data, so it may look behind the doors, like `server/test/`.
 
 `server/external/<service>/` holds every call to a system we don't own, in a folder named for the job (`email`, not the company). `interfaces.ts` says what we need, in our words. The adapter is the only file that knows the company. `index.ts` is the door, the only file to import. No business rules, no module, no database. `EXTERNAL_USERS` in `server/boundaries.test.ts` lists the modules that may use a service, and `fetch(` is refused everywhere else.
 

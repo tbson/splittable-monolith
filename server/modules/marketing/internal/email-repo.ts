@@ -7,6 +7,17 @@ export async function findTemplate(db: Db, key: string) {
     `);
 }
 
+// The win-back email's text, for scripts/first-workspace.ts: a statement to send, not a query that
+// runs here. A text that is already there stays.
+export function winbackTemplateStatement() {
+    return sql`
+        INSERT INTO email_templates (key, subject, body)
+        VALUES ('winback', 'Your subscription has ended',
+            'We are sorry to see you go. You are welcome back any time.')
+        ON CONFLICT (key) DO NOTHING
+    `;
+}
+
 type NewEmail = { templateId: number; workspaceId: number; subscriptionId: number };
 
 // The one row for this subscription and template: a new one, or the one already there.
