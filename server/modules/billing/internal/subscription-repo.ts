@@ -58,7 +58,7 @@ export type CancellationOutcome = "recorded" | "already_cancelled" | "unpaid_inv
 
 // Cancels the subscription and records the refund that is still to be paid: both or neither.
 // The write checks the rules again, because the facts may have changed since they were loaded.
-export async function recordCancellation(
+export async function recordCancellationUnlessUnpaid(
     db: Db,
     id: number,
     refundCents: number,

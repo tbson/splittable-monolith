@@ -4,7 +4,7 @@ import type { AppEnv } from "#server/env.ts";
 import type { SubscriptionCancelled } from "#server/modules/billing/api/events.ts";
 import {
     findSubscription,
-    recordCancellation
+    recordCancellationUnlessUnpaid
 } from "#server/modules/billing/internal/subscription-repo.ts";
 import type { ErrOf } from "#server/utils/err-util.ts";
 import { decide } from "./core.ts";
@@ -34,7 +34,7 @@ export async function cancelSubscription(
         case "refused":
             return { error: decision.error };
         case "cancel": {
-            const outcome = await recordCancellation(db, id, decision.refundCents, now);
+            const outcome = await recordCancellationUnlessUnpaid(db, id, decision.refundCents, now);
             if (outcome !== "recorded") return { error: outcome };
             return { refundCents: decision.refundCents };
         }
