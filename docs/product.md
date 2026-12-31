@@ -36,7 +36,7 @@ An arrow is a foreign key, from the row that holds the id to the row that the id
 
 ## Features
 
-An action is what a request, an event or the schedule starts. It has a use case when there is something to decide, in `usecase/` of the same module and under the same name.
+An action is what a request, an event or the schedule starts. It has a use case when there is something to decide, in `usecase/` of the same module and under the same name. Actions that together satisfy one need are a flow: [flows.md](flows.md) shows each flow from start to end.
 
 | Feature | Started by | Action | Use case |
 |---|---|---|---|
@@ -44,12 +44,12 @@ An action is what a request, an event or the schedule starts. It has a use case 
 | Sign out | `POST /api/identity/sign-out` | `identity/api/action/sign-out` |  |
 | Who am I | `GET /api/identity/me` | `identity/api/action/who-am-i` |  |
 | See the subscriptions | `GET /api/subscriptions` | `billing/api/action/list-subscriptions` |  |
-| Cancel a subscription | `POST /api/subscriptions/:id/cancel` | `billing/api/action/cancel-subscription` | Yes |
-| Pay the refund | Every 5 minutes | `billing/api/action/pay-refunds` |  |
-| Announce again what was missed | Every 5 minutes | `billing/api/action/announce-cancellations` |  |
+| Cancel a subscription | `POST /api/subscriptions/:id/cancel` | `billing/api/action/cancellation/cancel-subscription` | Yes |
+| Pay the refund | Every 5 minutes | `billing/api/action/cancellation/pay-refunds` |  |
+| Announce again what was missed | Every 5 minutes | `billing/api/action/announcement/announce-cancellations` |  |
 | Forget wrong passwords after 24 quiet hours | Every 5 minutes | `identity/api/action/forget-wrong-passwords` |  |
 | Send the win-back email | The event `subscription.cancelled` | `marketing/api/action/send-winback` |  |
-| Stop announcing a cancellation | The same event, when every listener is done | `billing/api/action/close-announcement` |  |
+| Stop announcing a cancellation | The same event, when every listener is done | `billing/api/action/announcement/close-announcement` |  |
 | See the emails that were sent | `GET /api/marketing-emails` | `marketing/api/action/list-emails` |  |
 | See the teams | `GET /api/teams` | `membership/api/action/list-teams` |  |
 | Create a team | `POST /api/teams` | `membership/api/action/create-team` | Yes |

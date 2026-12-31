@@ -4,7 +4,7 @@ import { openDb } from "#server/db/client.ts";
 import { cookieOf, send } from "#server/test/client.ts";
 import { startTestD1 } from "#server/test/db.ts";
 import { seedWorkspace } from "#server/test/seed.ts";
-import { payRefundsAction } from "#server/modules/billing/api/action/pay-refunds/index.ts";
+import { payRefundsAction } from "#server/modules/billing/api/action/cancellation/pay-refunds/index.ts";
 
 const d1 = await startTestD1();
 const db = openDb(d1);

@@ -19,6 +19,7 @@ import {
 //   api/           the module's door: the only folder that others may import. index.ts is for other
 //                  modules, router.ts says which request starts which action, and action/ holds what
 //                  every entry point starts: a request, a message, the schedule or a command.
+//                  A folder there without an index.ts is a flow (flows.test.ts).
 //
 // Beside the modules, external/<service>/ holds every call to a system that we don't own. It knows
 // no module and no database, and index.ts is its door.
@@ -113,7 +114,8 @@ function usecaseViolations(files: Files): string[] {
 }
 
 // modules/<module>/api/action/<name>/ is what an entry point starts: <name>Action in index.ts, with
-// pres.ts when a request starts it, and vldt.ts when that request has input.
+// pres.ts when a request starts it, and vldt.ts when that request has input. A request can start
+// nothing else: router.ts holds every route, and answers none itself.
 function actionViolations(files: Files): string[] {
     const found: string[] = [];
     for (const [path, source] of files) {
@@ -135,6 +137,13 @@ function actionViolations(files: Files): string[] {
             }
             if (wordsInSql(code).length > 0) found.push(`${path}: an action with a query`);
         }
+        const place = placeOf(path);
+        if (place?.layer === "api" && place.unit !== "router.ts" && /\bnew Hono\b/.test(code)) {
+            found.push(`${path}: routes belong in router.ts`);
+        }
+        if (place?.layer === "api" && place.unit === "router.ts" && /=>|\bfunction\b/.test(code)) {
+            found.push(`${path}: answers a request itself, start an action`);
+        }
         for (const { spec, typeOnly } of importsOf(source)) {
             if (folder && spec.startsWith("drizzle-orm")) found.push(`${path}: an action imports ${spec}`);
             const target = targetOf(path, spec);
@@ -152,8 +161,9 @@ function actionViolations(files: Files): string[] {
     return found;
 }
 
+// api/action/<name>/, or api/action/<flow>/<name>/. flows.test.ts checks the flows.
 function actionFolderOf(path: string) {
-    return /^modules\/\w+\/api\/action\/[\w-]+/.exec(path)?.[0];
+    return /^(modules\/\w+\/api\/action\/.+)\/[^/]+$/.exec(path)?.[1];
 }
 
 // The plain name belongs to the use case or the action: with deleteTeam and deleteTeamAction, the
@@ -394,7 +404,10 @@ test("refused: an action that queries, hides the request or is started from the 
         ["modules/a/internal/x.ts", `import { x } from "${own}";`],
         ["modules/b/api/index.ts", `import { x } from "${own}";`],
         ["entry/cron.ts", `import { x } from "${own}";`],
-        ["entry/queue.ts", 'import { x } from "#server/modules/a/api/index.ts";']
+        ["entry/queue.ts", 'import { x } from "#server/modules/a/api/index.ts";'],
+        ["modules/a/api/action/clean-up/sweep/index.ts", "export function wipe() {}"],
+        ["modules/b/api/router.ts", 'new Hono().get("/", pub(), async (c) => c.text("hello"));'],
+        ["modules/b/api/hidden.ts", 'new Hono().get("/hidden", hiddenAction);']
     ]);
     expect(actionViolations(files)).toEqual([
         "modules/a/api/action/list-xs/index.ts: no pres.ts",
@@ -404,7 +417,10 @@ test("refused: an action that queries, hides the request or is started from the 
         "modules/a/api/action/nameless/index.ts: no namelessAction",
         `modules/a/internal/x.ts: imports the action ${own}`,
         `modules/b/api/index.ts: imports the action ${own}`,
-        "entry/queue.ts: imports #server/modules/a/api/index.ts, start an action"
+        "entry/queue.ts: imports #server/modules/a/api/index.ts, start an action",
+        "modules/a/api/action/clean-up/sweep/index.ts: no sweepAction",
+        "modules/b/api/router.ts: answers a request itself, start an action",
+        "modules/b/api/hidden.ts: routes belong in router.ts"
     ]);
 });
 

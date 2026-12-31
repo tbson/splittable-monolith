@@ -1,6 +1,6 @@
 import { openDb } from "#server/db/client.ts";
 import type { AppEvent, Env } from "#server/env.ts";
-import { closeAnnouncementAction } from "#server/modules/billing/api/action/close-announcement/index.ts";
+import { closeAnnouncementAction } from "#server/modules/billing/api/action/announcement/close-announcement/index.ts";
 import { sendWinbackAction } from "#server/modules/marketing/api/action/send-winback/index.ts";
 
 // Who reacts to what. It lives here because modules meet in entry/: the module that

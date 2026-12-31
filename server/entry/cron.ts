@@ -1,7 +1,7 @@
 import { openDb } from "#server/db/client.ts";
 import type { Env } from "#server/env.ts";
-import { announceCancellationsAction } from "#server/modules/billing/api/action/announce-cancellations/index.ts";
-import { payRefundsAction } from "#server/modules/billing/api/action/pay-refunds/index.ts";
+import { announceCancellationsAction } from "#server/modules/billing/api/action/announcement/announce-cancellations/index.ts";
+import { payRefundsAction } from "#server/modules/billing/api/action/cancellation/pay-refunds/index.ts";
 import { forgetWrongPasswordsAction } from "#server/modules/identity/api/action/forget-wrong-passwords/index.ts";
 
 // Every 5 minutes (cloudflare.config.ts): pays the recorded refunds, sweeps for events that were
