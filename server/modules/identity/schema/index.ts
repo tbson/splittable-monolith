@@ -66,16 +66,21 @@ export const passwordCredentials = sqliteTable("password_credentials", {
     createdAt: createdAt()
 });
 
-// Wrong passwords in a row, by the email typed. No foreign key to users on purpose: an unknown
-// email is counted too, so the lockout never says whether an account exists.
+// Wrong passwords in a row, by the email typed and the address it was typed from, so a stranger
+// elsewhere can't lock a person out. No foreign key to users on purpose: an unknown email is
+// counted too, so the lockout never says whether an account exists.
 export const signInFailures = sqliteTable(
     "sign_in_failures",
     {
         id: id(),
-        email: text("email").notNull().unique(),
+        email: text("email").notNull(),
+        ip: text("ip").notNull().default(""), // the default is for rows older than the column
         failedCount: integer("failed_count").notNull(),
         lastFailedAt: integer("last_failed_at", { mode: "timestamp_ms" }).notNull(),
         createdAt: createdAt()
     },
-    (t) => [index("sign_in_failures_last_failed_idx").on(t.lastFailedAt)] // for the cleanup
+    (t) => [
+        unique("sign_in_failures_email_ip_key").on(t.email, t.ip),
+        index("sign_in_failures_last_failed_idx").on(t.lastFailedAt) // for the cleanup
+    ]
 );

@@ -74,7 +74,7 @@ Paths are inside `server/modules/`.
 | An unknown email answers like a wrong password | When acting | Identity | `identity/usecase/sign-in/core.ts` | |
 | A person with no workspace answers like a wrong password | When acting | Identity | `identity/usecase/sign-in/core.ts` | |
 | "Locked" is told only to someone with the right password | When acting | Identity | `identity/usecase/sign-in/core.ts` | |
-| Five wrong passwords in a row, then a wait of 15 minutes, for every email typed, with or without an account | At every commit | Identity | `recordFailureInAdvance` in `identity/internal/sign-in-failure-repo.ts`; numbers in `identity/usecase/sign-in/index.ts` | After the wait, one more wrong password starts a new one |
+| Five wrong passwords in a row for one email from one IP address, then a wait of 15 minutes for that pair, with or without an account | At every commit | Identity | `recordFailureInAdvance` in `identity/internal/sign-in-failure-repo.ts`; numbers in `identity/usecase/sign-in/index.ts` | After the wait, one more wrong password starts a new one. Guessing one email through many addresses isn't limited |
 | After 24 hours without a wrong password, the count starts again from zero | Eventually | Identity | `deleteQuietSignInFailures` in `identity/internal/sign-in-failure-repo.ts`, every 5 minutes | |
 | A locked or removed person is out at once | When acting | Identity | `identity/api/guard.ts` reads the person on every request | |
 | A browser gets its session in a cookie that page scripts can't read; any other client gets the token itself | When acting | Identity | `identity/usecase/sign-in/pres.ts` | |

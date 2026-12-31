@@ -22,16 +22,17 @@ export async function cookieOf(member: { id: number; workspaceId: number }) {
 
 const WEB: WebHeaders = { "x-client": "web" };
 
-type Options = { cookie?: string; body?: unknown; origin?: string; env?: Partial<Env> };
+type Options = { cookie?: string; body?: unknown; origin?: string; ip?: string; env?: Partial<Env> };
 
 // A request to the real app, as our own pages would send it.
 export async function send(
     d1: D1Database,
     method: "GET" | "POST",
     path: string,
-    { cookie, body, origin = ORIGIN, env }: Options = {}
+    { cookie, body, origin = ORIGIN, ip, env }: Options = {}
 ) {
     const headers = new Headers({ origin, ...WEB });
+    if (ip) headers.set("cf-connecting-ip", ip); // Cloudflare sets it in production
     if (cookie) headers.set("cookie", cookie);
     const init: RequestInit = { method, headers };
     if (body !== undefined) {
