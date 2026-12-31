@@ -8,6 +8,7 @@ import { owner, signedIn } from "#server/modules/identity/api/index.ts";
 // What others may ask Billing. Answers, not rows: nobody else works out what "active" means.
 export {
     findSeatLimit,
+    firstSubscriptionStatements,
     isSubscriptionActive,
     recordCancellationAnnounced
 } from "#server/modules/billing/internal/subscription-repo.ts";

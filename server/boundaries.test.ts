@@ -42,6 +42,14 @@ function readServer(): Files {
     return readFolder(import.meta.dirname);
 }
 
+// Commands that a person types. They live outside the app, but keep its boundaries: only a module's
+// api/, and no table. seed.ts makes up demo data, like server/test/, so it may look behind the doors.
+function readScripts(): Files {
+    const files = readFolder(join(import.meta.dirname, "../scripts"));
+    files.delete("seed.ts");
+    return new Map([...files].map(([path, source]) => [`scripts/${path}`, source]));
+}
+
 function mayImport(from: Place | null, to: Place) {
     if (to.layer === "api") return true;
     if (from?.layer === "schema" && to.layer === "schema") return true;
@@ -196,6 +204,12 @@ test("the code keeps the module boundaries", () => {
     expect(violations(files)).toEqual([]);
 });
 
+test("a command keeps the module boundaries too", () => {
+    const files = readScripts();
+    expect([...files.keys()]).toContain("scripts/first-workspace.ts");
+    expect(violations(files)).toEqual([]);
+});
+
 test("modules depend on what the list says, no more and no less", () => {
     expect(dependencyList(readServer())).toEqual(DEPENDS_ON);
 });
@@ -225,6 +239,7 @@ const REFUSED: [name: string, path: string, source: string][] = [
     ["a side-effect import", "modules/a/api/index.ts", 'import "#server/modules/b/internal/x.ts";'],
     ["a dynamic import", "modules/a/api/index.ts", 'const x = await import("#server/modules/b/internal/x.ts");'],
     ["an entry point behind a door", "entry/http.ts", 'import { x } from "#server/modules/a/internal/x.ts";'],
+    ["a command behind a door", "scripts/x.ts", 'import { x } from "#server/modules/a/internal/x.ts";'],
     ["a use case that reads a table", "modules/a/usecase/x/index.ts", 'import { t } from "#server/modules/a/schema/index.ts";'],
     ["a use case that calls another", "modules/a/usecase/x/index.ts", 'import { y } from "#server/modules/a/usecase/y/index.ts";'],
     ["an error response by hand", "modules/a/usecase/x/pres.ts", "export const p = (c) => c.json({ error: SENTENCE }, 409);"],

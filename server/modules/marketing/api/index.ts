@@ -5,6 +5,7 @@ import { sendWinback } from "#server/modules/marketing/usecase/send-winback/inde
 import type { Marketing } from "./contract.ts";
 
 export type { Marketing, MarketingCopy } from "./contract.ts";
+export { winbackTemplateStatement } from "#server/modules/marketing/internal/email-repo.ts";
 
 // Marketing on the database it is given: the app's, or its own.
 export function openMarketing(d1: D1Database): Marketing {

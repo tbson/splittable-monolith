@@ -69,6 +69,7 @@ curl -X POST "$URL/cdn-cgi/local/explorer/api/local/scheduled?worker=splittable-
 | A limit that ten requests at once can't pass | `insertMember` in `server/modules/membership/internal/team-repo.ts` |
 | One module asking another | `server/modules/membership/usecase/add-member/index.ts` |
 | One module reacting to another that doesn't know it | `server/entry/queue.ts` |
+| A command as an entry point: each module writes its own rows | `scripts/first-workspace.ts` |
 | A row that is its own outbox, and the sweep that reads it | `server/modules/billing/usecase/announce-cancellations/index.ts` |
 | A call to a system that the product doesn't own | `server/external/email/` |
 | Money that goes back after the transaction, and only once | `server/modules/billing/usecase/pay-refunds/index.ts` |

@@ -1,34 +1,28 @@
 // The SQL that gives a deployed app its first workspace, with one owner. There is no sign-up.
 // Usage: see "Deploy it" in README.md. The SQL goes to stdout, and the new password to stderr.
+//
+// An entry point, like a request: it reads the arguments, asks each module for the statements that
+// write its own rows, and prints them.
+import type { SQL } from "drizzle-orm";
+import { SQLiteAsyncDialect } from "drizzle-orm/sqlite-core";
 import { z } from "zod";
-import { hashPassword } from "#server/modules/identity/internal/password.ts";
-
-const DAY = 24 * 60 * 60 * 1000;
+import { firstSubscriptionStatements } from "#server/modules/billing/api/index.ts";
+import { firstWorkspaceStatements, newestWorkspaceId } from "#server/modules/identity/api/index.ts";
+import { winbackTemplateStatement } from "#server/modules/marketing/api/index.ts";
 
 export async function firstWorkspaceSql(emailInput: string, password: string, now: Date) {
-    const email = quote(z.email().parse(emailInput.trim().toLowerCase()));
-    const hash = quote(await hashPassword(password));
-    const start = now.getTime();
-    return [
-        "insert into workspaces (name) values ('My workspace')",
-        `insert into users (email) values (${email})`,
-        `insert into password_credentials (user_id, password_hash)
-            select id, ${hash} from users where email = ${email}`,
-        `insert into workspaces_users (workspace_id, user_id, role, is_primary)
-            select (select max(id) from workspaces), id, 'OWNER', 1 from users where email = ${email}`,
-        `insert into plans (name, price_cents, seat_limit) values ('Small', 3000, 5)
-            on conflict (name) do nothing`,
-        `insert into subscriptions (workspace_id, plan_id, status, starts_at, ends_at, paid_cents)
-            select (select max(id) from workspaces), id, 'active', ${start}, ${start + 30 * DAY}, 3000
-            from plans where name = 'Small'`,
-        `insert into email_templates (key, subject, body) values ('winback', 'Your subscription has ended',
-            'We are sorry to see you go. You are welcome back any time.')
-            on conflict (key) do nothing`
-    ].join(";\n");
+    const email = z.email().parse(emailInput.trim().toLowerCase());
+    const statements = [
+        ...(await firstWorkspaceStatements(email, password)),
+        ...firstSubscriptionStatements(newestWorkspaceId, now),
+        winbackTemplateStatement()
+    ];
+    return statements.map(asText).join(";\n");
 }
 
-function quote(text: string) {
-    return `'${text.replaceAll("'", "''")}'`;
+// `cf d1 query` takes only text, so Drizzle writes each value into it, with its quotes escaped.
+function asText(statement: SQL) {
+    return new SQLiteAsyncDialect().sqlToQuery(statement.inlineParams()).sql.trim();
 }
 
 if (import.meta.main) {

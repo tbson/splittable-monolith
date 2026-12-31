@@ -1,7 +1,26 @@
-import { sql } from "drizzle-orm";
+import { type SQL, sql } from "drizzle-orm";
 import { batch, type Db } from "#server/db/client.ts";
 
 type Status = "active" | "cancelled";
+
+const DAY = 24 * 60 * 60 * 1000;
+
+// The small plan, paid for 30 days, for scripts/first-workspace.ts. These are statements to send, not
+// queries that run here. `workspaceId` is SQL, because the workspace is made in the same batch.
+export function firstSubscriptionStatements(workspaceId: SQL, now: Date): SQL[] {
+    const startsAt = now.getTime();
+    return [
+        sql`
+            INSERT INTO plans (name, price_cents, seat_limit) VALUES ('Small', 3000, 5)
+            ON CONFLICT (name) DO NOTHING
+        `,
+        sql`
+            INSERT INTO subscriptions (workspace_id, plan_id, status, starts_at, ends_at, paid_cents)
+            SELECT ${workspaceId}, id, 'active', ${startsAt}, ${startsAt + 30 * DAY}, 3000
+            FROM plans WHERE name = 'Small'
+        `
+    ];
+}
 
 export async function findSubscription(db: Db, workspaceId: number, id: number) {
     const row = await db.get<
