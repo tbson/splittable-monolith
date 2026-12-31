@@ -43,13 +43,13 @@ A module is named after a domain or an activity (Billing), a table after things 
 ## Errors
 
 - A failure the business knows about is returned as `{ error: code }`, with `params` when the message needs a value. A use case names its errors with `ErrOf`. Bugs and outages are thrown.
-- Responses are built by `ErrUtil.json`. A new code needs a message in `server/i18n/en.ts`.
+- Responses are built by `ErrUtil.json`: `{ error, params }`, never a message. A new code needs a message in `server/i18n/en.ts`, which the web client writes through `ErrUtil.message`.
 - `pres.ts` maps codes to statuses with a `Record`, never a chain of `if`s.
 
 ## Web client
 
-- `web/src/` is React, built by Vite and served by the same Worker. It takes only types from the server (`AppType`), which the boundary test checks.
-- It calls the API through `api` in `web/src/api.ts`. It branches on an error's code (`codeOf`) and shows its message (`messageOf`), never its own wording.
+- `web/src/` is React, built by Vite and served by the same Worker. It takes only types from the server (`AppType`), plus `ErrUtil` for the messages of errors. The boundary test checks this.
+- It calls the API through `api` in `web/src/api.ts`. It branches on an error's code (`codeOf`) and shows its message (`messageOf`), never a wording of its own.
 - It holds no business rules. Hiding a button is a courtesy: the server refuses anyway.
 
 ## Business rules

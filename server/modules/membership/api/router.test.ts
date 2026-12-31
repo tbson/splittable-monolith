@@ -123,8 +123,7 @@ test("a full team refuses, and says its limit", async () => {
     expect(res.status).toBe(409);
     expect(await res.json()).toEqual({
         error: "team_full",
-        params: { limit: 5 },
-        message: "This team already has 5 members."
+        params: { limit: 5 }
     });
     expect(await countMembers(teamId)).toBe(5);
 });
