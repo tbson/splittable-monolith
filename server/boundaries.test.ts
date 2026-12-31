@@ -1,4 +1,4 @@
-import { basename, join } from "node:path/posix";
+import { join } from "node:path/posix";
 import { expect, test } from "vitest";
 import {
     type Files,
@@ -13,11 +13,12 @@ import {
 // The architecture, as rules that can fail. CLAUDE.md explains them; this file enforces them.
 //
 //   schema/        tables. May import any module's schema/, to declare a foreign key.
-//   shared-logic/  pure logic that several use cases of the module share.
+//   shared-logic/  pure logic that several cores of the module share.
 //   internal/      the only place that queries, in SQL that names only the module's own tables.
-//   usecase/       one folder per use case. Never imports another use case, a table or drizzle.
+//   usecase/       one folder per use case: a shell and its core. Knows no request, table or drizzle.
 //   api/           the module's door: the only folder that others may import. index.ts is for other
-//                  modules, router.ts for HTTP requests, task/ for work that starts without one.
+//                  modules, router.ts says which request starts which action, and action/ holds what
+//                  every entry point starts: a request, a message, the schedule or a command.
 //
 // Beside the modules, external/<service>/ holds every call to a system that we don't own. It knows
 // no module and no database, and index.ts is its door.
@@ -74,60 +75,101 @@ function mayUseService(from: Place | null, service: string, target: string) {
 function mustBePure(path: string) {
     const place = placeOf(path);
     if (place?.layer === "shared-logic") return true;
-    return place?.layer === "usecase" && basename(path) === "core.ts";
+    return place?.layer === "usecase" && /^modules\/\w+\/usecase\/[\w-]+\/core(\.ts$|\/)/.test(path);
 }
 
-// A task that hands over a use case has only export lines, all from its own module's usecase/.
-function handsOverUsecase(source: string, module: string) {
-    const code = withoutComments(source);
-    if (/^(import|export (async|function|const|class|default)\b)/m.test(code)) return false;
-    return importsOf(source).every(({ spec }) => spec.startsWith(`#server/modules/${module}/usecase/`));
+const camelCase = (folder: string) =>
+    folder.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase());
+
+// The functions that take Hono's Context, so they see the request.
+function takingTheRequest(code: string) {
+    return [...code.matchAll(/(?:function (\w+)|const (\w+) = (?:async )?)(?:<[^>]*>)?\(([^)]*)\)/g)]
+        .filter((m) => /\bContext\b/.test(m[3]!))
+        .map((m) => m[1] ?? m[2]!);
 }
 
-// Work that starts without an HTTP request goes through api/task/<purpose>.ts. entry/ starts use
-// cases only; a command may also start a task that carries out a few steps itself.
-function taskViolations(files: Files): string[] {
+// modules/<module>/usecase/<name>/ is a shell and a core. Without a core there is nothing to decide,
+// so it is an action.
+function usecaseViolations(files: Files): string[] {
     const found: string[] = [];
     for (const [path, source] of files) {
-        if (path.endsWith(".test.ts") || path.startsWith("test/")) continue;
-        const [top] = path.split("/");
-        const startsWork = top === "scripts" || path === "entry/cron.ts" || path === "entry/queue.ts";
-        const from = placeOf(path);
-        const isTaskFile = from?.layer === "api" && from.unit === "task";
-        if (isTaskFile && wordsInSql(withoutComments(source)).length > 0) {
-            found.push(`${path}: a task with a query`);
+        const place = placeOf(path);
+        if (place?.layer !== "usecase" || path.endsWith(".test.ts")) continue;
+        const folder = `modules/${place.module}/usecase/${place.unit}/`;
+        const file = path.slice(folder.length);
+        if (!/^(index|core|core\/decide-[a-z-]+)\.ts$/.test(file)) {
+            found.push(`${path}: a use case is index.ts and its core`);
         }
-        for (const { spec, typeOnly } of importsOf(source)) {
-            if (isTaskFile && spec.startsWith("drizzle-orm")) found.push(`${path}: a task imports ${spec}`);
-            const target = targetOf(path, spec);
-            const to = placeOf(target);
-            if (!to) continue;
-            const isTask = to.layer === "api" && to.unit === "task";
-            if (isTask && top !== "entry" && top !== "scripts") found.push(`${path}: imports the task ${spec}`);
-            const task = isTask && top === "entry" ? files.get(target!) : undefined;
-            if (task !== undefined && !handsOverUsecase(task, to.module)) {
-                found.push(`${path}: ${spec} doesn't hand over a use case`);
+        if (file === "index.ts" && ![...files.keys()].some((other) => other.startsWith(`${folder}core`))) {
+            found.push(`${path}: no core, so it is an action`);
+        }
+        for (const { spec } of importsOf(source)) {
+            if (/^(hono|zod|@hono\/.*)(\/|$)/.test(spec) || spec.includes("/api/action/")) {
+                found.push(`${path}: a use case knows no request (${spec})`);
             }
-            if (startsWork && !isTask && !typeOnly) found.push(`${path}: imports ${spec}, start a task`);
         }
     }
     return found;
 }
 
-// The plain name belongs to the use case: usecase/delete-team/ holds deleteTeam, so the query is
-// deleteTeamRow.
-function queriesNamedLikeUsecases(files: Files): string[] {
-    const usecases = new Set(
+// modules/<module>/api/action/<name>/ is what an entry point starts: <name>Action in index.ts, with
+// pres.ts when a request starts it, and vldt.ts when that request has input.
+function actionViolations(files: Files): string[] {
+    const found: string[] = [];
+    for (const [path, source] of files) {
+        if (path.endsWith(".test.ts") || path.startsWith("test/")) continue;
+        const code = withoutComments(source);
+        const startsActions = path.startsWith("scripts/") || path === "entry/cron.ts" || path === "entry/queue.ts";
+        const folder = actionFolderOf(path);
+        if (folder) {
+            const name = folder.split("/").at(-1)!;
+            if (path === `${folder}/index.ts`) {
+                const main = `${camelCase(name)}Action`;
+                if (!new RegExp(`^export .*\\b${main}\\b`, "m").test(code)) found.push(`${path}: no ${main}`);
+                const seeing = takingTheRequest(code);
+                for (const other of seeing.filter((seen) => seen !== main)) {
+                    found.push(`${path}: ${other} sees the request, only ${main} may`);
+                }
+                if (seeing.length > 0 && !files.has(`${folder}/pres.ts`)) found.push(`${path}: no pres.ts`);
+                if (code.includes("c.req.valid(") && !files.has(`${folder}/vldt.ts`)) found.push(`${path}: no vldt.ts`);
+            }
+            if (wordsInSql(code).length > 0) found.push(`${path}: an action with a query`);
+        }
+        for (const { spec, typeOnly } of importsOf(source)) {
+            if (folder && spec.startsWith("drizzle-orm")) found.push(`${path}: an action imports ${spec}`);
+            const target = targetOf(path, spec);
+            const to = placeOf(target);
+            if (!to) continue;
+            const action = actionFolderOf(target!);
+            const from = placeOf(path);
+            const ownDoor = from?.module === to.module && from.layer === "api" && !folder;
+            if (action && action !== folder && !startsActions && !ownDoor) {
+                found.push(`${path}: imports the action ${spec}`);
+            }
+            if (startsActions && !action && !typeOnly) found.push(`${path}: imports ${spec}, start an action`);
+        }
+    }
+    return found;
+}
+
+function actionFolderOf(path: string) {
+    return /^modules\/\w+\/api\/action\/[\w-]+/.exec(path)?.[0];
+}
+
+// The plain name belongs to the use case or the action: with deleteTeam and deleteTeamAction, the
+// query is deleteTeamRow.
+function queriesNamedLikeActions(files: Files): string[] {
+    const taken = new Set(
         [...files.keys()]
-            .map(placeOf)
-            .filter((place) => place?.layer === "usecase")
-            .map((place) => place!.unit.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase()))
+            .map((path) => actionFolderOf(path) ?? /^modules\/\w+\/usecase\/[\w-]+/.exec(path)?.[0])
+            .filter((folder) => folder !== undefined)
+            .map((folder) => camelCase(folder.split("/").at(-1)!))
     );
     return [...files]
         .filter(([path]) => placeOf(path)?.layer === "internal" && !path.endsWith(".test.ts"))
         .flatMap(([path, source]) =>
             [...source.matchAll(/^export (?:async )?(?:function|const) (\w+)/gm)]
-                .filter((m) => usecases.has(m[1]!))
+                .filter((m) => taken.has(m[1]!))
                 .map((m) => `${path}: ${m[1]}`)
         );
 }
@@ -266,23 +308,31 @@ test("a command keeps the module boundaries too", () => {
     expect(violations(files)).toEqual([]);
 });
 
-test("work without a request starts through api/task/", () => {
+test("every entry point starts an action", () => {
     const files = new Map([...readServer(), ...readScripts()]);
     files.delete("scripts/module-graph.ts"); // a tool for developers: it reads the code, not the data
     // The one exception: Marketing may run in another Worker, so the event brings the owners' addresses
     // along. That is a question to Identity, not work that starts.
-    expect(taskViolations(files)).toEqual([
-        "entry/queue.ts: imports #server/modules/identity/api/index.ts, start a task"
+    expect(actionViolations(files)).toEqual([
+        "entry/queue.ts: imports #server/modules/identity/api/index.ts, start an action"
     ]);
 });
 
-test("a query never takes the name of a use case", () => {
-    expect(queriesNamedLikeUsecases(readServer())).toEqual([]);
+test("a use case is a shell and a core, and knows no request", () => {
+    expect(usecaseViolations(readServer())).toEqual([]);
+});
+
+test("a query never takes the name of an action or a use case", () => {
+    expect(queriesNamedLikeActions(readServer())).toEqual([]);
     const files = new Map([
         ["modules/a/usecase/delete-team/index.ts", ""],
-        ["modules/a/internal/x.ts", "export const deleteTeam = 1;\nexport const deleteTeamRow = 2;"]
+        ["modules/a/api/action/list-teams/index.ts", ""],
+        ["modules/a/internal/x.ts", "export const deleteTeam = 1;\nexport const listTeams = 2;\nexport const deleteTeamRow = 3;"]
     ]);
-    expect(queriesNamedLikeUsecases(files)).toEqual(["modules/a/internal/x.ts: deleteTeam"]);
+    expect(queriesNamedLikeActions(files)).toEqual([
+        "modules/a/internal/x.ts: deleteTeam",
+        "modules/a/internal/x.ts: listTeams"
+    ]);
 });
 
 test("modules depend on what the list says, no more and no less", () => {
@@ -317,7 +367,7 @@ const REFUSED: [name: string, path: string, source: string][] = [
     ["a command behind a door", "scripts/x.ts", 'import { x } from "#server/modules/a/internal/x.ts";'],
     ["a use case that reads a table", "modules/a/usecase/x/index.ts", 'import { t } from "#server/modules/a/schema/index.ts";'],
     ["a use case that calls another", "modules/a/usecase/x/index.ts", 'import { y } from "#server/modules/a/usecase/y/index.ts";'],
-    ["an error response by hand", "modules/a/usecase/x/pres.ts", "export const p = (c) => c.json({ error: SENTENCE }, 409);"],
+    ["an error response by hand", "modules/a/api/action/x/pres.ts", "export const p = (c) => c.json({ error: SENTENCE }, 409);"],
     ["a use case that queries", "modules/a/usecase/x/index.ts", 'import { sql } from "drizzle-orm";'],
     ["a core that waits", "modules/a/usecase/x/core.ts", "export async function decide() {}"],
     ["a core that reads the clock", "modules/a/usecase/x/core.ts", "export const now = Date.now();"],
@@ -336,25 +386,43 @@ test.each(REFUSED)("refused: %s", (_name, path, source) => {
     expect(violations(new Map([[path, source]]))).toHaveLength(1);
 });
 
-test("refused: a task that a module starts, that queries, or that gives entry/ no use case", () => {
-    const usecase = "#server/modules/a/api/task/usecase.ts";
-    const steps = "#server/modules/a/api/task/steps.ts";
-    const both = `import { x } from "${usecase}";\nimport { y } from "${steps}";`;
+test("refused: an action that queries, hides the request or is started from the wrong place", () => {
+    const own = "#server/modules/a/api/action/list-xs/index.ts";
     const files = new Map([
-        ["modules/a/api/task/usecase.ts", 'export { x } from "#server/modules/a/usecase/x/index.ts";'],
-        ["modules/a/api/task/steps.ts", 'export { y } from "#server/modules/a/internal/y.ts";'],
-        ["modules/a/api/task/query.ts", "export const z = sql`DELETE FROM xs`;"],
-        ["entry/cron.ts", both],
-        ["entry/queue.ts", 'import { x } from "#server/modules/a/api/index.ts";'],
-        ["scripts/x.ts", both],
-        ["modules/b/internal/x.ts", both]
+        ["modules/a/api/action/list-xs/index.ts", "export async function listXsAction(c: Context) { c.req.valid(1); }"],
+        ["modules/a/api/action/steps/index.ts", "export function stepsAction(c: Context<A>) {}\nasync function step(c: Context<A>) {}"],
+        ["modules/a/api/action/steps/pres.ts", ""],
+        ["modules/a/api/action/query/index.ts", "export const queryAction = () => sql`DELETE FROM xs`;"],
+        ["modules/a/api/action/nameless/index.ts", "export function somethingElse() {}"],
+        ["modules/a/api/router.ts", `import { x } from "${own}";`],
+        ["modules/a/internal/x.ts", `import { x } from "${own}";`],
+        ["modules/b/api/index.ts", `import { x } from "${own}";`],
+        ["entry/cron.ts", `import { x } from "${own}";`],
+        ["entry/queue.ts", 'import { x } from "#server/modules/a/api/index.ts";']
     ]);
-    expect(taskViolations(files)).toEqual([
-        "modules/a/api/task/query.ts: a task with a query",
-        `entry/cron.ts: ${steps} doesn't hand over a use case`,
-        "entry/queue.ts: imports #server/modules/a/api/index.ts, start a task",
-        `modules/b/internal/x.ts: imports the task ${usecase}`,
-        `modules/b/internal/x.ts: imports the task ${steps}`
+    expect(actionViolations(files)).toEqual([
+        "modules/a/api/action/list-xs/index.ts: no pres.ts",
+        "modules/a/api/action/list-xs/index.ts: no vldt.ts",
+        "modules/a/api/action/steps/index.ts: step sees the request, only stepsAction may",
+        "modules/a/api/action/query/index.ts: an action with a query",
+        "modules/a/api/action/nameless/index.ts: no namelessAction",
+        `modules/a/internal/x.ts: imports the action ${own}`,
+        `modules/b/api/index.ts: imports the action ${own}`,
+        "entry/queue.ts: imports #server/modules/a/api/index.ts, start an action"
+    ]);
+});
+
+test("refused: a use case without a core, or one that knows the request", () => {
+    const files = new Map([
+        ["modules/a/usecase/x/index.ts", 'import type { Context } from "hono";'],
+        ["modules/a/usecase/y/index.ts", ""],
+        ["modules/a/usecase/y/core.ts", ""],
+        ["modules/a/usecase/y/pres.ts", ""]
+    ]);
+    expect(usecaseViolations(files)).toEqual([
+        "modules/a/usecase/x/index.ts: no core, so it is an action",
+        "modules/a/usecase/x/index.ts: a use case knows no request (hono)",
+        "modules/a/usecase/y/pres.ts: a use case is index.ts and its core"
     ]);
 });
 

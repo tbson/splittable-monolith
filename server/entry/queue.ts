@@ -1,6 +1,6 @@
 import { openDb } from "#server/db/client.ts";
 import type { AppEvent, Env } from "#server/env.ts";
-import { closeAnnouncement } from "#server/modules/billing/api/task/close-announcement.ts";
+import { closeAnnouncementAction } from "#server/modules/billing/api/action/close-announcement/index.ts";
 import { findOwnerEmails } from "#server/modules/identity/api/index.ts";
 import { marketingFor } from "./marketing.ts";
 
@@ -14,7 +14,7 @@ async function handle(event: AppEvent, env: Env) {
             const to = await findOwnerEmails(db, workspaceId);
             await marketingFor(env, workspaceId).sendWinback({ workspaceId, subscriptionId, to });
             // Last, when every listener is done. Until then the sweep announces it again.
-            await closeAnnouncement(db, subscriptionId, new Date());
+            await closeAnnouncementAction(db, subscriptionId, new Date());
             return;
         }
         default:

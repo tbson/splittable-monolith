@@ -36,20 +36,27 @@ An arrow is a foreign key, from the row that holds the id to the row that the id
 
 ## Features
 
-| Feature | Route or trigger | Use case |
-|---|---|---|
-| Sign in, with a wait after five wrong passwords. A browser gets a cookie, any other client a token | `POST /api/identity/sign-in` | `identity/usecase/sign-in` |
-| Sign out | `POST /api/identity/sign-out` | `identity/usecase/sign-out` |
-| Who am I | `GET /api/identity/me` | `identity/usecase/who-am-i` |
-| See the subscriptions | `GET /api/subscriptions` | `billing/usecase/list-subscriptions` |
-| Cancel a subscription | `POST /api/subscriptions/:id/cancel` | `billing/usecase/cancel-subscription` |
-| Pay the refund | Every 5 minutes | `billing/usecase/pay-refunds` |
-| Announce again what was missed | Every 5 minutes | `billing/usecase/announce-cancellations` |
-| Forget wrong passwords after 24 quiet hours | Every 5 minutes | None: one `DELETE` in `identity/internal/sign-in-failure-repo.ts` |
-| Send the win-back email | The event `subscription.cancelled` | `marketing/usecase/send-winback` |
-| See the emails that were sent | `GET /api/marketing-emails` | `listEmails` in `marketing/api`, called by `server/entry/marketing-emails.ts` |
-| See the teams, create one | `GET`, `POST /api/teams` | `membership/usecase/list-teams`, `create-team` |
-| See a team's members, add one | `GET`, `POST /api/teams/:id/members` | `membership/usecase/list-members`, `add-member` |
+An action is what a request, an event or the schedule starts. It has a use case when there is something to decide, in `usecase/` of the same module and under the same name.
+
+| Feature | Started by | Action | Use case |
+|---|---|---|---|
+| Sign in, with a wait after five wrong passwords. A browser gets a cookie, any other client a token | `POST /api/identity/sign-in` | `identity/api/action/sign-in` | Yes |
+| Sign out | `POST /api/identity/sign-out` | `identity/api/action/sign-out` |  |
+| Who am I | `GET /api/identity/me` | `identity/api/action/who-am-i` |  |
+| See the subscriptions | `GET /api/subscriptions` | `billing/api/action/list-subscriptions` |  |
+| Cancel a subscription | `POST /api/subscriptions/:id/cancel` | `billing/api/action/cancel-subscription` | Yes |
+| Pay the refund | Every 5 minutes | `billing/api/action/pay-refunds` |  |
+| Announce again what was missed | Every 5 minutes | `billing/api/action/announce-cancellations` |  |
+| Forget wrong passwords after 24 quiet hours | Every 5 minutes | `identity/api/action/forget-wrong-passwords` |  |
+| Send the win-back email | The event `subscription.cancelled` | `marketing/api/action/send-winback` |  |
+| Stop announcing a cancellation | The same event, when every listener is done | `billing/api/action/close-announcement` |  |
+| See the emails that were sent | `GET /api/marketing-emails` | None in Marketing: `server/entry/marketing-emails.ts` asks through its contract |  |
+| See the teams | `GET /api/teams` | `membership/api/action/list-teams` |  |
+| Create a team | `POST /api/teams` | `membership/api/action/create-team` | Yes |
+| See a team's members | `GET /api/teams/:id/members` | `membership/api/action/list-members` |  |
+| Add a member | `POST /api/teams/:id/members` | `membership/api/action/add-member` | Yes |
+
+`scripts/first-workspace.ts` starts three more: `identity/api/action/first-workspace`, `billing/api/action/first-subscription` and `marketing/api/action/winback-template`.
 
 The payment service and the email service (`server/external/`) are demos: they write to the log. No money moves, and no email is sent.
 

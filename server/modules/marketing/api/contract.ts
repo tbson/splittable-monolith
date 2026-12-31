@@ -1,6 +1,6 @@
 import type { MarketingCopy } from "#server/modules/marketing/internal/copy-repo.ts";
 import type { MarketingEmail } from "#server/modules/marketing/internal/email-repo.ts";
-import type { Input, Result } from "#server/modules/marketing/usecase/send-winback/index.ts";
+import type { Input, Result } from "#server/modules/marketing/api/action/send-winback/index.ts";
 
 export type { MarketingCopy };
 
