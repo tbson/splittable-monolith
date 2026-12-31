@@ -105,8 +105,8 @@ function violations(files: Files): string[] {
         // Tests may look behind the doors.
         if (path.endsWith(".test.ts") || path.startsWith("test/")) continue;
 
-        for (const m of code.matchAll(/\berror:\s*["'`](\w+)["'`]\s*,\s*message/g)) {
-            found.push(`${path}: error response "${m[1]}" by hand, use ErrUtil.json`);
+        if (/\bjson\(\s*\{\s*error\b/.test(code)) {
+            found.push(`${path}: error response by hand, use ErrUtil.json`);
         }
         if (from && !LAYERS.includes(from.layer)) {
             found.push(`${path}: not in ${LAYERS.join(", ")}`);
@@ -204,12 +204,16 @@ test("no module depends on itself through others", () => {
     expect(modulesInCycles(readServer())).toEqual([]);
 });
 
-test("the web client takes only types from the server", () => {
+// ErrUtil writes an error's message in the browser. A util knows no module (above).
+const SHARED_WITH_WEB = "#server/utils/err-util.ts";
+
+test("the web client takes only types from the server, and the messages of its errors", () => {
     const files = readFolder(join(import.meta.dirname, "../web/src"));
     expect(files.size).toBeGreaterThan(3);
     const taken = [...files].flatMap(([path, source]) =>
         importsOf(source)
             .filter(({ spec, typeOnly }) => spec.startsWith("#server/") && !typeOnly)
+            .filter(({ spec }) => spec !== SHARED_WITH_WEB)
             .map(({ spec }) => `${path}: ${spec}`)
     );
     expect(taken).toEqual([]);
@@ -223,6 +227,7 @@ const REFUSED: [name: string, path: string, source: string][] = [
     ["an entry point behind a door", "entry/http.ts", 'import { x } from "#server/modules/a/internal/x.ts";'],
     ["a use case that reads a table", "modules/a/usecase/x/index.ts", 'import { t } from "#server/modules/a/schema/index.ts";'],
     ["a use case that calls another", "modules/a/usecase/x/index.ts", 'import { y } from "#server/modules/a/usecase/y/index.ts";'],
+    ["an error response by hand", "modules/a/usecase/x/pres.ts", "export const p = (c) => c.json({ error: SENTENCE }, 409);"],
     ["a use case that queries", "modules/a/usecase/x/index.ts", 'import { sql } from "drizzle-orm";'],
     ["a core that waits", "modules/a/usecase/x/core.ts", "export async function decide() {}"],
     ["a core that reads the clock", "modules/a/usecase/x/core.ts", "export const now = Date.now();"],

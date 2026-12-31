@@ -3,7 +3,7 @@ import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { en } from "#server/i18n/en.ts";
 
 // The code is the contract: clients branch on it, so it never changes. The message is for
-// people, and may be reworded any day.
+// people, and may be reworded any day. The web client writes it, with message().
 export class ErrUtil {
     static readonly INVALID_INPUT = "invalid_input";
     static readonly NOT_SIGNED_IN = "not_signed_in";
@@ -22,17 +22,21 @@ export class ErrUtil {
     static readonly ALREADY_MEMBER = "already_member";
     static readonly TEAM_FULL = "team_full";
 
-    // The one shape of an error response.
+    // The one shape of an error response: the code and its params, never a message.
     static json<S extends ContentfulStatusCode>(c: Context, err: Err, status: S) {
-        return c.json({ ...err, message: ErrUtil.message(err) }, status);
+        return c.json(err, status);
     }
 
-    private static message(err: Err): string {
-        const text = en[err.error];
+    // Takes an error as it came over the wire. A page opened before a release may meet a code
+    // it doesn't know, and then shows the general message.
+    static message({ error, params }: WireErr): string {
+        if (!Object.hasOwn(en, error)) return en.internal;
+        const text = en[error as ErrCode];
         if (typeof text === "string") return text;
+        if (!params) return en.internal;
         // Messages ties each code to its params. TypeScript can't follow that through
-        // en[err.error], so the call is cast.
-        return (text as (params: object) => string)((err as { params: object }).params);
+        // en[error], so the call is cast.
+        return (text as (params: object) => string)(params);
     }
 }
 
@@ -50,6 +54,9 @@ export type Err = {
         ? { error: C; params: ErrParams[C] }
         : { error: C };
 }[ErrCode];
+
+// An error as a client receives it, before it knows the code.
+export type WireErr = { error: string; params?: object };
 
 // The errors of some codes only: ErrOf<"not_found" | "locked">.
 export type ErrOf<C extends ErrCode> = Extract<Err, { error: C }>;

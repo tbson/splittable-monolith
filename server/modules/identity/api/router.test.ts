@@ -74,9 +74,9 @@ test("five wrong passwords, then even the right one waits", async () => {
 
     await letMinutesPass("five@example.test", 14);
     const almost = await signIn("five@example.test", PASSWORD);
-    expect(await almost.json()).toMatchObject({
-        params: { minutes: 1 },
-        message: "Too many wrong passwords. Try again in 1 minute."
+    expect(await almost.json()).toEqual({
+        error: "too_many_attempts",
+        params: { minutes: 1 }
     });
 
     await letMinutesPass("five@example.test", 15);
