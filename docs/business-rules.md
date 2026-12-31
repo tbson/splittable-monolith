@@ -32,15 +32,15 @@ Paths are inside `server/modules/`.
 | A cancelled subscription brings a win-back email, right away | Eventually | Marketing, told by Billing | `marketing/usecase/send-winback/`, started by `server/entry/queue.ts`; `billing/usecase/announce-cancellations/` repeats what was missed | The demo writes the email to the log |
 | It goes to the workspace's owners who aren't locked | When acting | Marketing asks Identity | `findOwnerEmails` in `identity/internal/member-repo.ts` | |
 | One win-back email per cancellation | At every commit for the record | Marketing | The unique index `marketing_emails_subscription_id_template_id_key` | The email itself can repeat after a crash, or when two copies of the event run at once. It then has the same key, for the email service to drop |
-| Only an owner sees which emails the workspace got | When acting | Marketing | `owner()` on the route in `marketing/api/index.ts` | |
+| Only an owner sees which emails the workspace got | When acting | Marketing | `owner()` on the route in `marketing/api/router.ts` | |
 | People can refuse marketing emails | When acting | Marketing | None | Not built. A real product needs it before it sends the first one |
 
 ## The owner decides about money
 
 | Rule | Must be true | Module | Enforced in | Status |
 |---|---|---|---|---|
-| Only an owner may cancel the subscription | When acting | Billing | `owner()` on the route in `billing/api/index.ts` | The page hides the button from everyone else, only as a courtesy |
-| Anyone in the workspace may see its subscription | When acting | Billing | `signedIn()` on the route in `billing/api/index.ts` | |
+| Only an owner may cancel the subscription | When acting | Billing | `owner()` on the route in `billing/api/router.ts` | The page hides the button from everyone else, only as a courtesy |
+| Anyone in the workspace may see its subscription | When acting | Billing | `signedIn()` on the route in `billing/api/router.ts` | |
 
 ## The small plan is for small teams
 
@@ -63,7 +63,7 @@ Paths are inside `server/modules/`.
 | Rule | Must be true | Module | Enforced in | Status |
 |---|---|---|---|---|
 | Only people of the workspace can join its teams | When acting | Membership asks Identity | `membership/usecase/add-member/index.ts` | Invitations aren't built |
-| Any member of the workspace may create a team, and see the teams and who is in them; only an owner adds people | When acting | Membership | The markers in `membership/api/index.ts` | |
+| Any member of the workspace may create a team, and see the teams and who is in them; only an owner adds people | When acting | Membership | The markers in `membership/api/router.ts` | |
 
 ## Only the right people get in
 
@@ -75,7 +75,7 @@ Paths are inside `server/modules/`.
 | A person with no workspace answers like a wrong password | When acting | Identity | `identity/usecase/sign-in/core.ts` | |
 | "Locked" is told only to someone with the right password | When acting | Identity | `identity/usecase/sign-in/core.ts` | |
 | Five wrong passwords in a row for one email from one IP address, then a wait of 15 minutes for that pair, with or without an account | At every commit | Identity | `recordFailureInAdvance` in `identity/internal/sign-in-failure-repo.ts`; numbers in `identity/usecase/sign-in/index.ts` | After the wait, one more wrong password starts a new one. Guessing one email through many addresses isn't limited |
-| After 24 hours without a wrong password, the count starts again from zero | Eventually | Identity | `deleteQuietSignInFailures` in `identity/internal/sign-in-failure-repo.ts`, every 5 minutes | |
+| After 24 hours without a wrong password, the count starts again from zero | Eventually | Identity | `identity/usecase/forget-wrong-passwords/`, every 5 minutes | |
 | A locked or removed person is out at once | When acting | Identity | `identity/api/guard.ts` reads the person on every request | |
 | A browser gets its session in a cookie that page scripts can't read; any other client gets the token itself | When acting | Identity | `identity/usecase/sign-in/pres.ts` | |
 | A request with a cookie must come from our own pages | When acting | Identity | `identity/api/guard.ts` | A token in the `Authorization` header needs no such check: no browser adds it by itself |

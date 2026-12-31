@@ -6,9 +6,9 @@
 import type { SQL } from "drizzle-orm";
 import { SQLiteAsyncDialect } from "drizzle-orm/sqlite-core";
 import { z } from "zod";
-import { firstSubscriptionStatements } from "#server/modules/billing/api/index.ts";
-import { firstWorkspaceStatements, newestWorkspaceId } from "#server/modules/identity/api/index.ts";
-import { winbackTemplateStatement } from "#server/modules/marketing/api/index.ts";
+import { firstSubscriptionStatements } from "#server/modules/billing/api/task/first-workspace.ts";
+import { firstWorkspaceStatements, newestWorkspaceId } from "#server/modules/identity/api/task/first-workspace.ts";
+import { winbackTemplateStatement } from "#server/modules/marketing/api/task/first-workspace.ts";
 
 export async function firstWorkspaceSql(emailInput: string, password: string, now: Date) {
     const email = z.email().parse(emailInput.trim().toLowerCase());

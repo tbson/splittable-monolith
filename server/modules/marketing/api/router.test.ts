@@ -4,7 +4,7 @@ import { openDb } from "#server/db/client.ts";
 import { cookieOf, send } from "#server/test/client.ts";
 import { startTestD1 } from "#server/test/db.ts";
 import { seedMember, seedWorkspace } from "#server/test/seed.ts";
-import { sendWinback } from "./index.ts";
+import { sendWinback } from "#server/modules/marketing/api/task/send-winback.ts";
 
 const d1 = await startTestD1();
 const db = openDb(d1);

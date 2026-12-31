@@ -1,9 +1,10 @@
 import { Hono } from "hono";
 import type { AppEnv } from "#server/env.ts";
-import { billingRouter } from "#server/modules/billing/api/index.ts";
-import { guard, identityRouter, pub } from "#server/modules/identity/api/index.ts";
-import { marketingRouter } from "#server/modules/marketing/api/index.ts";
-import { membershipRouter } from "#server/modules/membership/api/index.ts";
+import { billingRouter } from "#server/modules/billing/api/router.ts";
+import { guard, pub } from "#server/modules/identity/api/index.ts";
+import { identityRouter } from "#server/modules/identity/api/router.ts";
+import { marketingRouter } from "#server/modules/marketing/api/router.ts";
+import { membershipRouter } from "#server/modules/membership/api/router.ts";
 import { ErrUtil } from "#server/utils/err-util.ts";
 
 // Where the modules meet. The guard covers everything under /api, and refuses a route that

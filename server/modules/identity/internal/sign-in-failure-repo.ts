@@ -1,8 +1,6 @@
 import { sql } from "drizzle-orm";
 import type { Db } from "#server/db/client.ts";
 
-const QUIET_MS = 24 * 60 * 60 * 1000;
-
 type FailureOutcome = { kind: "recorded" } | { kind: "lockedOut"; unlocksAt: Date };
 
 // Counts this attempt as failed before the password is checked. recordRightPassword takes it back.
@@ -44,9 +42,9 @@ export async function recordRightPassword(db: Db, email: string, ip: string) {
     await db.run(sql`DELETE FROM sign_in_failures WHERE email = ${email} AND ip = ${ip}`);
 }
 
-// With or without an account: a difference here would say which emails have one.
-export async function deleteQuietSignInFailures(db: Db, now: Date) {
+// Counters whose last failure is that old, or older.
+export async function deleteSignInFailuresBefore(db: Db, lastFailedAt: Date) {
     await db.run(sql`
-        DELETE FROM sign_in_failures WHERE last_failed_at <= ${now.getTime() - QUIET_MS}
+        DELETE FROM sign_in_failures WHERE last_failed_at <= ${lastFailedAt.getTime()}
     `);
 }
