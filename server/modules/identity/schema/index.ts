@@ -63,8 +63,19 @@ export const passwordCredentials = sqliteTable("password_credentials", {
         .unique()
         .references(() => users.id, { onDelete: "cascade" }),
     passwordHash: text("password_hash").notNull(),
-    // Wrong passwords in a row, and when the last one was.
-    failedCount: integer("failed_count").notNull().default(0),
-    lastFailedAt: integer("last_failed_at", { mode: "timestamp_ms" }),
     createdAt: createdAt()
 });
+
+// Wrong passwords in a row, by the email typed. No foreign key to users on purpose: an unknown
+// email is counted too, so the lockout never says whether an account exists.
+export const signInFailures = sqliteTable(
+    "sign_in_failures",
+    {
+        id: id(),
+        email: text("email").notNull().unique(),
+        failedCount: integer("failed_count").notNull(),
+        lastFailedAt: integer("last_failed_at", { mode: "timestamp_ms" }).notNull(),
+        createdAt: createdAt()
+    },
+    (t) => [index("sign_in_failures_last_failed_idx").on(t.lastFailedAt)] // for the cleanup
+);

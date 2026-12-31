@@ -1,14 +1,14 @@
 import type { Context } from "hono";
 import { type Db, openDb } from "#server/db/client.ts";
 import type { AppEnv } from "#server/env.ts";
-import {
-    findCredentialByEmail,
-    recordFailureInAdvance,
-    recordRightPassword
-} from "#server/modules/identity/internal/credential-repo.ts";
+import { findCredentialByEmail } from "#server/modules/identity/internal/credential-repo.ts";
 import { findPrimaryMember } from "#server/modules/identity/internal/member-repo.ts";
 import { DUMMY_HASH, isPasswordCorrect } from "#server/modules/identity/internal/password.ts";
 import { signSession } from "#server/modules/identity/internal/session.ts";
+import {
+    recordFailureInAdvance,
+    recordRightPassword
+} from "#server/modules/identity/internal/sign-in-failure-repo.ts";
 import type { ErrOf } from "#server/utils/err-util.ts";
 import { decide } from "./core.ts";
 import { present } from "./pres.ts";
@@ -27,23 +27,16 @@ export async function signIn(
     { email, password }: Input,
     now: Date
 ): Promise<Result> {
-    const credential = await findCredentialByEmail(db, email);
-
-    // The lockout is a rule, but it isn't in the core: only one SQL statement that checks and
-    // counts can stop guesses sent in parallel. It comes before the hash, which is expensive.
-    if (credential) {
-        const failure = await recordFailureInAdvance(
-            db,
-            credential.id,
-            now,
-            MAX_FAILURES,
-            LOCKOUT_MS
-        );
-        if (failure.kind === "lockedOut") {
-            const minutes = Math.ceil((failure.unlocksAt.getTime() - now.getTime()) / 60_000);
-            return { error: "too_many_attempts", params: { minutes } };
-        }
+    // Before anything looks for an account, so every email typed is counted alike. The lockout is
+    // a rule, but it isn't in the core: only one SQL statement that checks and counts can stop
+    // guesses sent in parallel. It also comes before the hash, which is expensive.
+    const failure = await recordFailureInAdvance(db, email, now, MAX_FAILURES, LOCKOUT_MS);
+    if (failure.kind === "lockedOut") {
+        const minutes = Math.ceil((failure.unlocksAt.getTime() - now.getTime()) / 60_000);
+        return { error: "too_many_attempts", params: { minutes } };
     }
+
+    const credential = await findCredentialByEmail(db, email);
     // Always one hash, so an unknown email takes as long as a wrong password.
     const hashOk = await isPasswordCorrect(password, credential?.passwordHash ?? DUMMY_HASH);
     // Only the right password earns another query.
@@ -56,10 +49,10 @@ export async function signIn(
         case "invalidCredentials":
             return { error: decision.error }; // recordFailureInAdvance has counted it
         case "locked":
-            await recordRightPassword(db, decision.credentialId);
+            await recordRightPassword(db, email);
             return { error: decision.error };
         case "accepted": {
-            await recordRightPassword(db, decision.credentialId);
+            await recordRightPassword(db, email);
             const { id, workspaceId } = decision.member;
             return { token: await signSession({ memberId: id, workspaceId }, sessionSecret, now) };
         }

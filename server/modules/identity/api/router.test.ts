@@ -17,10 +17,10 @@ async function guessWrong(email: string, times: number) {
 }
 
 // Moves the last failure into the past, as if the time had gone by.
-async function letMinutesPass(userId: number, minutes: number) {
+async function letMinutesPass(email: string, minutes: number) {
     await db.run(sql`
-        UPDATE password_credentials SET last_failed_at = ${Date.now() - minutes * 60_000}
-        WHERE user_id = ${userId}
+        UPDATE sign_in_failures SET last_failed_at = ${Date.now() - minutes * 60_000}
+        WHERE email = ${email}
     `);
 }
 
@@ -63,7 +63,7 @@ test("an unknown email and a wrong password get the same answer", async () => {
 });
 
 test("five wrong passwords, then even the right one waits", async () => {
-    const { owner } = await seedWorkspace(db, "Five", "five@example.test");
+    await seedWorkspace(db, "Five", "five@example.test");
     await guessWrong("five@example.test", 5);
     const refused = await signIn("five@example.test", PASSWORD);
     expect(refused.status).toBe(429);
@@ -72,15 +72,26 @@ test("five wrong passwords, then even the right one waits", async () => {
         params: { minutes: 15 }
     });
 
-    await letMinutesPass(owner.userId, 14);
+    await letMinutesPass("five@example.test", 14);
     const almost = await signIn("five@example.test", PASSWORD);
     expect(await almost.json()).toMatchObject({
         params: { minutes: 1 },
         message: "Too many wrong passwords. Try again in 1 minute."
     });
 
-    await letMinutesPass(owner.userId, 15);
+    await letMinutesPass("five@example.test", 15);
     expect((await signIn("five@example.test", PASSWORD)).status).toBe(200);
+});
+
+test("the wait doesn't say whether an account exists", async () => {
+    await seedWorkspace(db, "Real", "real@example.test");
+    await guessWrong("real@example.test", 5);
+    await guessWrong("unreal@example.test", 5);
+    const real = await signIn("real@example.test", "wrong");
+    const unreal = await signIn("unreal@example.test", "wrong");
+    expect(real.status).toBe(429);
+    expect(unreal.status).toBe(429);
+    expect(await unreal.json()).toEqual(await real.json());
 });
 
 test("the right password ends the run of failures", async () => {
@@ -93,11 +104,13 @@ test("the right password ends the run of failures", async () => {
 
 test("twenty guesses at once: only five are checked", async () => {
     await seedWorkspace(db, "Parallel", "parallel@example.test");
-    const responses = await Promise.all(
-        Array.from({ length: 20 }, () => signIn("parallel@example.test", "wrong"))
-    );
-    const statuses = responses.map((res) => res.status).sort();
-    expect(statuses).toEqual([...Array(5).fill(401), ...Array(15).fill(429)]);
+    for (const email of ["parallel@example.test", "no-account@example.test"]) {
+        const responses = await Promise.all(
+            Array.from({ length: 20 }, () => signIn(email, "wrong"))
+        );
+        const statuses = responses.map((res) => res.status).sort();
+        expect(statuses).toEqual([...Array(5).fill(401), ...Array(15).fill(429)]);
+    }
 });
 
 test("locked is told only to someone with the right password", async () => {
@@ -128,4 +141,7 @@ test("signing out clears the cookie", async () => {
 
 test("a body that isn't an email and a password is refused", async () => {
     expect((await signIn("not an email", PASSWORD)).status).toBe(400);
+    const tooLong = `someone@${`${"d".repeat(60)}.`.repeat(4)}test`;
+    expect(tooLong.length).toBeGreaterThan(254);
+    expect((await signIn(tooLong, PASSWORD)).status).toBe(400);
 });

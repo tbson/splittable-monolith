@@ -8,7 +8,6 @@ const invalidCredentials = { kind: "invalidCredentials", error: "invalid_credent
 test("the right password gets in", () => {
     expect(decide({ credentialId: 1, hashOk: true, member })).toEqual({
         kind: "accepted",
-        credentialId: 1,
         member: { id: 7, workspaceId: 3 }
     });
 });
@@ -27,7 +26,6 @@ test("a wrong password on a locked member says invalid credentials, not locked",
 test("a locked member with the right password is told so", () => {
     expect(decide({ credentialId: 1, hashOk: true, member: lockedMember })).toEqual({
         kind: "locked",
-        credentialId: 1,
         error: "locked"
     });
 });

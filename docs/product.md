@@ -21,7 +21,7 @@ An owner decides about money and people: only an owner cancels the subscription,
 
 | Module | Responsible for | Tables | Asks |
 |---|---|---|---|
-| Identity | Who a person is, where they belong, what they may do | `workspaces`, `users`, `workspaces_users`, `password_credentials` | Nobody |
+| Identity | Who a person is, where they belong, what they may do | `workspaces`, `users`, `workspaces_users`, `password_credentials`, `sign_in_failures` | Nobody |
 | Billing | What a customer pays, owes and gets back | `plans`, `subscriptions`, `invoices`, `payments` | Identity: who is calling |
 | Membership | Teams, the people in them, the limit on their number | `teams`, `members` | Identity: who is calling, is this person in the workspace. Billing: is the subscription active, how many seats |
 | Marketing | The emails that try to win a customer back | `email_templates`, `marketing_emails` | Identity: who is calling, who the owners are |
@@ -32,7 +32,7 @@ Billing announces `subscription.cancelled` and doesn't know who listens. `server
 
 An arrow is a foreign key, from the row that holds the id to the row that the id names. Red arrows cross from one module to another. Ids, dates and a few small columns are left out.
 
-![The 12 tables in four modules, with the foreign keys between them](erd.svg)
+![The 13 tables in four modules, with the foreign keys between them](erd.svg)
 
 ## Features
 
@@ -45,6 +45,7 @@ An arrow is a foreign key, from the row that holds the id to the row that the id
 | Cancel a subscription | `POST /api/subscriptions/:id/cancel` | `billing/usecase/cancel-subscription` |
 | Pay the refund | Every 5 minutes | `billing/usecase/pay-refunds` |
 | Announce again what was missed | Every 5 minutes | `billing/usecase/announce-cancellations` |
+| Forget wrong passwords after 24 quiet hours | Every 5 minutes | None: one `DELETE` in `identity/internal/sign-in-failure-repo.ts` |
 | Send the win-back email | The event `subscription.cancelled` | `marketing/usecase/send-winback` |
 | See the emails that were sent | `GET /api/marketing-emails` | `marketing/usecase/list-emails` |
 | See the teams, create one | `GET`, `POST /api/teams` | `membership/usecase/list-teams`, `create-team` |
