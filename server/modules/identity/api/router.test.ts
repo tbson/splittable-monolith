@@ -8,12 +8,15 @@ import { PASSWORD, seedPerson, seedWorkspace } from "#server/test/seed.ts";
 const d1 = await startTestD1();
 const db = openDb(d1);
 
-function signIn(email: string, password: string) {
-    return send(d1, "POST", "/api/identity/sign-in", { body: { email, password } });
+const HOME = "203.0.113.7";
+const ELSEWHERE = "198.51.100.9";
+
+function signIn(email: string, password: string, ip = HOME) {
+    return send(d1, "POST", "/api/identity/sign-in", { body: { email, password }, ip });
 }
 
-async function guessWrong(email: string, times: number) {
-    for (let i = 0; i < times; i++) expect((await signIn(email, "wrong")).status).toBe(401);
+async function guessWrong(email: string, times: number, ip = HOME) {
+    for (let i = 0; i < times; i++) expect((await signIn(email, "wrong", ip)).status).toBe(401);
 }
 
 // Moves the last failure into the past, as if the time had gone by.
@@ -92,6 +95,15 @@ test("the wait doesn't say whether an account exists", async () => {
     expect(real.status).toBe(429);
     expect(unreal.status).toBe(429);
     expect(await unreal.json()).toEqual(await real.json());
+});
+
+test("a stranger's wrong passwords block their own address, not the person's", async () => {
+    await seedWorkspace(db, "Victim", "victim@example.test");
+    await guessWrong("victim@example.test", 5, ELSEWHERE);
+    expect((await signIn("victim@example.test", PASSWORD, ELSEWHERE)).status).toBe(429);
+    expect((await signIn("victim@example.test", PASSWORD, HOME)).status).toBe(200);
+    // Signing in at home gives the stranger no new tries.
+    expect((await signIn("victim@example.test", "wrong", ELSEWHERE)).status).toBe(429);
 });
 
 test("the right password ends the run of failures", async () => {
