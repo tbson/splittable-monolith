@@ -72,7 +72,7 @@ Change only the tables in `schema/`. A person generates the migration (`bun run 
 
 - Code does the right thing and tells the right story. A glance at a use case (`index.ts` and `core.ts`) must be enough to say what it does, without opening the functions it calls. Technical words are fine; a step, an order or an outcome that misleads is not.
 - `#server/...` for another folder, `./` for the same folder, never `../`.
-- A function that writes has a verb that says so (`recordCancellationUnlessUnpaid`).
+- A function that writes has a verb that says so (`cancelUnlessUnpaid`).
 - An outcome with more than one meaning is a union of names, not a boolean.
 - Say it in the positive: `isActive`, not `isNotActive`. Never negate a group: `a < 5 || b`, not `!(a >= 5 && !b)`. The same goes for SQL. One plain negative (`if (!member) return`, `NOT EXISTS`) is fine.
 - Tests run on the real D1 engine (`server/test/db.ts`). A rule held by the database gets a test with requests in parallel.
