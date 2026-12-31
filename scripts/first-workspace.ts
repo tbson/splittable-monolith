@@ -6,16 +6,16 @@
 import type { SQL } from "drizzle-orm";
 import { SQLiteAsyncDialect } from "drizzle-orm/sqlite-core";
 import { z } from "zod";
-import { firstSubscriptionStatements } from "#server/modules/billing/api/task/first-workspace.ts";
-import { firstWorkspaceStatements, newestWorkspaceId } from "#server/modules/identity/api/task/first-workspace.ts";
-import { winbackTemplateStatement } from "#server/modules/marketing/api/task/first-workspace.ts";
+import { firstSubscriptionAction } from "#server/modules/billing/api/action/first-subscription/index.ts";
+import { firstWorkspaceAction, newestWorkspaceId } from "#server/modules/identity/api/action/first-workspace/index.ts";
+import { winbackTemplateAction } from "#server/modules/marketing/api/action/winback-template/index.ts";
 
 export async function firstWorkspaceSql(emailInput: string, password: string, now: Date) {
     const email = z.email().parse(emailInput.trim().toLowerCase());
     const statements = [
-        ...(await firstWorkspaceStatements(email, password)),
-        ...firstSubscriptionStatements(newestWorkspaceId, now),
-        winbackTemplateStatement()
+        ...(await firstWorkspaceAction(email, password)),
+        ...firstSubscriptionAction(newestWorkspaceId, now),
+        winbackTemplateAction()
     ];
     return statements.map(asText).join(";\n");
 }

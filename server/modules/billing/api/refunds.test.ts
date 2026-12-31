@@ -4,7 +4,7 @@ import { openDb } from "#server/db/client.ts";
 import { cookieOf, send } from "#server/test/client.ts";
 import { startTestD1 } from "#server/test/db.ts";
 import { seedWorkspace } from "#server/test/seed.ts";
-import { payRefunds } from "#server/modules/billing/api/task/pay-refunds.ts";
+import { payRefundsAction } from "#server/modules/billing/api/action/pay-refunds/index.ts";
 
 const d1 = await startTestD1();
 const db = openDb(d1);
@@ -46,8 +46,8 @@ test("a recorded refund is paid once, and keeps the payment service's id", async
     const refund = await newRefund();
     expect(refund).toMatchObject({ kind: "refund", status: "pending", providerRef: null });
 
-    await payRefunds(db);
-    await payRefunds(db);
+    await payRefundsAction(db);
+    await payRefundsAction(db);
     const key = `refund-${refund.id}`;
     expect(refundsSent()).toEqual([{ key, amountCents: refund.amountCents }]);
     expect(await refundOf(refund.subscriptionId)).toMatchObject({
@@ -58,7 +58,7 @@ test("a recorded refund is paid once, and keeps the payment service's id", async
 
 test("two runs at once ask with the same key, so the payment service pays once", async () => {
     const refund = await newRefund();
-    await Promise.all([payRefunds(db), payRefunds(db)]);
+    await Promise.all([payRefundsAction(db), payRefundsAction(db)]);
     expect(new Set(refundsSent().map(({ key }) => key))).toEqual(new Set([`refund-${refund.id}`]));
     expect(await refundOf(refund.subscriptionId)).toMatchObject({ status: "done" });
     expect(errorLog).not.toHaveBeenCalled();
@@ -70,12 +70,12 @@ test("a refund that fails stays pending for the next run, and doesn't stop the o
     log.mockImplementationOnce(() => {
         throw new Error("the payment service is down");
     });
-    await payRefunds(db);
+    await payRefundsAction(db);
     expect(errorLog).toHaveBeenCalledOnce();
     expect(await refundOf(first.subscriptionId)).toMatchObject({ status: "pending" });
     expect(await refundOf(second.subscriptionId)).toMatchObject({ status: "done" });
 
-    await payRefunds(db);
+    await payRefundsAction(db);
     expect(await refundOf(first.subscriptionId)).toMatchObject({ status: "done" });
 });
 
@@ -85,7 +85,7 @@ test("a charge is never paid back by mistake", async () => {
         INSERT INTO payments (subscription_id, kind, amount_cents, status)
         VALUES (${subscriptionId}, 'charge', 3000, 'pending')
     `);
-    await payRefunds(db);
+    await payRefundsAction(db);
     expect(refundsSent()).toEqual([]);
     expect(await refundOf(subscriptionId)).toMatchObject({ kind: "charge", status: "pending" });
 });

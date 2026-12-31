@@ -4,7 +4,7 @@ import { openDb } from "#server/db/client.ts";
 import { cookieOf, send } from "#server/test/client.ts";
 import { startTestD1 } from "#server/test/db.ts";
 import { seedMember, seedWorkspace } from "#server/test/seed.ts";
-import { sendWinback } from "#server/modules/marketing/api/task/send-winback.ts";
+import { sendWinbackAction } from "#server/modules/marketing/api/action/send-winback/index.ts";
 
 const d1 = await startTestD1();
 const db = openDb(d1);
@@ -27,8 +27,8 @@ test("an owner sees the emails of their own workspace, sent or not", async () =>
     expect(await (await listEmailsAs(acme.owner)).json()).toEqual({ emails: [] });
 
     const now = new Date();
-    await sendWinback(db, acme, now, works);
-    await expect(sendWinback(db, globex, now, isDown)).rejects.toThrow("the email service is down");
+    await sendWinbackAction(db, acme, now, works);
+    await expect(sendWinbackAction(db, globex, now, isDown)).rejects.toThrow("the email service is down");
 
     const subject = "Your subscription has ended";
     expect(await (await listEmailsAs(acme.owner)).json()).toMatchObject({
@@ -50,21 +50,21 @@ test("the same win-back twice: one email, to the owner", async () => {
     const now = new Date();
     const recipients: string[][] = [];
     const sendEmail = async ({ to }: { to: string[] }) => void recipients.push(to);
-    expect(await sendWinback(db, workspace, now, { sendEmail })).toBe("sent");
-    expect(await sendWinback(db, workspace, now, { sendEmail })).toBe("already_sent");
+    expect(await sendWinbackAction(db, workspace, now, { sendEmail })).toBe("sent");
+    expect(await sendWinbackAction(db, workspace, now, { sendEmail })).toBe("already_sent");
     expect(recipients).toEqual([["owner@umbrella.test"]]);
 });
 
 test("an email that fails is sent by the next try", async () => {
     const workspace = await seedWorkspace(db, "Soylent", "owner@soylent.test");
     const now = new Date();
-    await expect(sendWinback(db, workspace, now, isDown)).rejects.toThrow("is down");
-    expect(await sendWinback(db, workspace, now, works)).toBe("sent");
+    await expect(sendWinbackAction(db, workspace, now, isDown)).rejects.toThrow("is down");
+    expect(await sendWinbackAction(db, workspace, now, works)).toBe("sent");
 });
 
 test("without the template, the event fails and is tried again later", async () => {
     const empty = openDb(await startTestD1());
     const workspace = await seedWorkspace(empty, "Hooli", "owner@hooli.test");
     await empty.run(sql`DELETE FROM email_templates`);
-    await expect(sendWinback(empty, workspace, new Date())).rejects.toThrow("winback");
+    await expect(sendWinbackAction(empty, workspace, new Date())).rejects.toThrow("winback");
 });

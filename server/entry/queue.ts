@@ -1,7 +1,7 @@
 import { openDb } from "#server/db/client.ts";
 import type { AppEvent, Env } from "#server/env.ts";
-import { closeAnnouncement } from "#server/modules/billing/api/task/close-announcement.ts";
-import { sendWinback } from "#server/modules/marketing/api/task/send-winback.ts";
+import { closeAnnouncementAction } from "#server/modules/billing/api/action/close-announcement/index.ts";
+import { sendWinbackAction } from "#server/modules/marketing/api/action/send-winback/index.ts";
 
 // Who reacts to what. It lives here because modules meet in entry/: the module that
 // announces an event never learns who listens.
@@ -10,9 +10,9 @@ async function handle(event: AppEvent, env: Env) {
     switch (event.type) {
         case "subscription.cancelled": {
             const { workspaceId, subscriptionId } = event;
-            await sendWinback(db, { workspaceId, subscriptionId }, new Date());
+            await sendWinbackAction(db, { workspaceId, subscriptionId }, new Date());
             // Last, when every listener is done. Until then the sweep announces it again.
-            await closeAnnouncement(db, subscriptionId, new Date());
+            await closeAnnouncementAction(db, subscriptionId, new Date());
             return;
         }
         default:

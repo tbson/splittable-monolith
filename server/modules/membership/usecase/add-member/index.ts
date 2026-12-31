@@ -1,12 +1,9 @@
-import type { Context } from "hono";
-import { type Db, openDb } from "#server/db/client.ts";
-import type { AppEnv } from "#server/env.ts";
+import type { Db } from "#server/db/client.ts";
 import { isSubscriptionActive } from "#server/modules/billing/api/index.ts";
 import { findUserIdByEmail } from "#server/modules/identity/api/index.ts";
 import { findTeam, insertMember, isMember } from "#server/modules/membership/internal/team-repo.ts";
 import type { ErrOf } from "#server/utils/err-util.ts";
 import { decide } from "./core.ts";
-import { present } from "./pres.ts";
 
 export type Params = { id: number };
 export type Body = { email: string };
@@ -50,12 +47,4 @@ export async function addMember(
             }
         }
     }
-}
-
-export async function addMemberHandler(
-    c: Context<AppEnv, string, { out: { param: Params; json: Body } }>
-) {
-    const { workspaceId } = c.get("member")!; // owner()
-    const input = { ...c.req.valid("param"), ...c.req.valid("json") };
-    return present(c, await addMember(openDb(c.env.DB), workspaceId, input, new Date()));
 }

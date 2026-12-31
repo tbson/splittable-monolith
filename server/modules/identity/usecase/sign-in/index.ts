@@ -1,6 +1,4 @@
-import type { Context } from "hono";
-import { type Db, openDb } from "#server/db/client.ts";
-import type { AppEnv } from "#server/env.ts";
+import type { Db } from "#server/db/client.ts";
 import { findCredentialByEmail } from "#server/modules/identity/internal/credential-repo.ts";
 import { findPrimaryMember } from "#server/modules/identity/internal/member-repo.ts";
 import { DUMMY_HASH, isPasswordCorrect } from "#server/modules/identity/internal/password.ts";
@@ -10,9 +8,7 @@ import {
     recordRightPassword
 } from "#server/modules/identity/internal/sign-in-failure-repo.ts";
 import type { ErrOf } from "#server/utils/err-util.ts";
-import { IpUtil } from "#server/utils/ip-util.ts";
 import { decide } from "./core.ts";
-import { present } from "./pres.ts";
 
 const MAX_FAILURES = 5;
 const LOCKOUT_MS = 15 * 60 * 1000;
@@ -66,16 +62,4 @@ export async function signIn(
             return { token: await signSession({ memberId: id, workspaceId }, sessionSecret, now) };
         }
     }
-}
-
-export async function signInHandler(c: Context<AppEnv, string, { out: { json: Input } }>) {
-    const input = c.req.valid("json");
-    const result = await signIn(
-        openDb(c.env.DB),
-        c.env.SESSION_SECRET,
-        input,
-        IpUtil.addressOf(c),
-        new Date()
-    );
-    return present(c, result);
 }

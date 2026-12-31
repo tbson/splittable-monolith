@@ -58,17 +58,19 @@ curl -X POST "$URL/cdn-cgi/local/explorer/api/local/scheduled?worker=splittable-
 |---|---|
 | A decision with no database in it | `server/modules/billing/usecase/cancel-subscription/core.ts` |
 | The shell that carries it out | `server/modules/billing/usecase/cancel-subscription/index.ts` |
-| One result, two kinds of client: a cookie or a token | `server/modules/identity/usecase/sign-in/pres.ts` |
+| The action that a request starts | `server/modules/billing/api/action/cancel-subscription/index.ts` |
+| An action with nothing to decide, so it has no use case | `server/modules/membership/api/action/list-teams/index.ts` |
+| One result, two kinds of client: a cookie or a token | `server/modules/identity/api/action/sign-in/pres.ts` |
 | A rule that only the database can hold | `cancelUnlessUnpaid` in `server/modules/billing/internal/subscription-repo.ts` |
 | The same request sent ten times at once | `server/modules/billing/api/router.test.ts` |
 | A limit that ten requests at once can't pass | `insertMember` in `server/modules/membership/internal/team-repo.ts` |
 | One module asking another | `server/modules/membership/usecase/add-member/index.ts` |
 | One module reacting to another that doesn't know it | `server/entry/queue.ts` |
 | A command as an entry point: each module writes its own rows | `scripts/first-workspace.ts` |
-| A row that is its own outbox, and the sweep that reads it | `server/modules/billing/usecase/announce-cancellations/index.ts` |
+| A row that is its own outbox, and the sweep that reads it | `server/modules/billing/api/action/announce-cancellations/index.ts` |
 | A call to a system that the product doesn't own | `server/external/email/` |
-| Money that goes back after the transaction, and only once | `server/modules/billing/usecase/pay-refunds/index.ts` |
-| A listener that is safe to run twice | `server/modules/marketing/usecase/send-winback/index.ts` |
+| Money that goes back after the transaction, and only once | `server/modules/billing/api/action/pay-refunds/index.ts` |
+| A listener that is safe to run twice | `server/modules/marketing/api/action/send-winback/index.ts` |
 | A join that is allowed, because one module owns both tables | `findEmails` in `server/modules/marketing/internal/email-repo.ts` |
 | A page typed by the server's routes | `web/src/api.ts` |
 | Sign-in: four rules, whose order is a rule too | `server/modules/identity/usecase/sign-in/core.ts` |

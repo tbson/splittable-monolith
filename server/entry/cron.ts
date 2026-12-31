@@ -1,14 +1,14 @@
 import { openDb } from "#server/db/client.ts";
 import type { Env } from "#server/env.ts";
-import { announceCancellations } from "#server/modules/billing/api/task/announce-cancellations.ts";
-import { payRefunds } from "#server/modules/billing/api/task/pay-refunds.ts";
-import { forgetWrongPasswords } from "#server/modules/identity/api/task/forget-wrong-passwords.ts";
+import { announceCancellationsAction } from "#server/modules/billing/api/action/announce-cancellations/index.ts";
+import { payRefundsAction } from "#server/modules/billing/api/action/pay-refunds/index.ts";
+import { forgetWrongPasswordsAction } from "#server/modules/identity/api/action/forget-wrong-passwords/index.ts";
 
 // Every 5 minutes (cloudflare.config.ts): pays the recorded refunds, sweeps for events that were
 // lost, and forgets old wrong passwords.
 export async function handleSchedule(env: Env) {
     const db = openDb(env.DB);
-    await payRefunds(db);
-    await announceCancellations(db, env.EVENTS, new Date());
-    await forgetWrongPasswords(db, new Date());
+    await payRefundsAction(db);
+    await announceCancellationsAction(db, env.EVENTS, new Date());
+    await forgetWrongPasswordsAction(db, new Date());
 }
