@@ -12,7 +12,6 @@ export const en: Messages = {
         const unit = minutes === 1 ? "minute" : "minutes";
         return `Too many wrong passwords. Try again in ${minutes} ${unit}.`;
     },
-    no_workspace: "Your account has no workspace yet.",
     locked: "Your access to this workspace is locked. Contact its owner.",
     already_cancelled: "This subscription is already cancelled.",
     unpaid_invoice: "Pay the open invoice first, then cancel the subscription.",

@@ -111,11 +111,14 @@ test("locked is told only to someone with the right password", async () => {
     expect(right.headers.get("set-cookie")).toBeNull();
 });
 
-test("a person with no workspace is refused", async () => {
+test("a person with no workspace answers like a wrong password", async () => {
     await seedPerson(db, "alone@example.test");
-    const res = await signIn("alone@example.test", PASSWORD);
-    expect(res.status).toBe(403);
-    expect(await res.json()).toMatchObject({ error: "no_workspace" });
+    const right = await signIn("alone@example.test", PASSWORD);
+    const wrong = await signIn("alone@example.test", "wrong");
+    expect(right.status).toBe(401);
+    expect(await right.json()).toMatchObject({ error: "invalid_credentials" });
+    expect(wrong.status).toBe(401);
+    expect(await wrong.json()).toMatchObject({ error: "invalid_credentials" });
 });
 
 test("signing out clears the cookie", async () => {

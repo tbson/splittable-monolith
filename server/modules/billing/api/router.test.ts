@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 import { openDb } from "#server/db/client.ts";
 import {
     findSubscription,
-    recordCancellation
+    recordCancellationUnlessUnpaid
 } from "#server/modules/billing/internal/subscription-repo.ts";
 import { cancelSubscription } from "#server/modules/billing/usecase/cancel-subscription/index.ts";
 import { cookieOf, send } from "#server/test/client.ts";
@@ -97,8 +97,8 @@ test("ten cancellations at once: one succeeds, and one refund is recorded", asyn
 
 test("the write refuses by itself when the facts changed after they were loaded", async () => {
     const { subscriptionId: id } = await newWorkspace();
-    expect(await recordCancellation(db, id, 100, new Date())).toBe("recorded");
-    expect(await recordCancellation(db, id, 100, new Date())).toBe("already_cancelled");
+    expect(await recordCancellationUnlessUnpaid(db, id, 100, new Date())).toBe("recorded");
+    expect(await recordCancellationUnlessUnpaid(db, id, 100, new Date())).toBe("already_cancelled");
     expect(await refundsOf(id)).toHaveLength(1);
 });
 
@@ -119,7 +119,7 @@ test("another request cancels between the read and the write", async () => {
 
 test("with nothing to give back, no refund is recorded", async () => {
     const { subscriptionId: id } = await newWorkspace();
-    expect(await recordCancellation(db, id, 0, new Date())).toBe("recorded");
+    expect(await recordCancellationUnlessUnpaid(db, id, 0, new Date())).toBe("recorded");
     expect(await statusOf(id)).toBe("cancelled");
     expect(await refundsOf(id)).toEqual([]);
 });

@@ -13,7 +13,6 @@ export class ErrUtil {
     static readonly INTERNAL = "internal";
     static readonly INVALID_CREDENTIALS = "invalid_credentials";
     static readonly TOO_MANY_ATTEMPTS = "too_many_attempts";
-    static readonly NO_WORKSPACE = "no_workspace";
     static readonly LOCKED = "locked";
     static readonly ALREADY_CANCELLED = "already_cancelled";
     static readonly UNPAID_INVOICE = "unpaid_invoice";
@@ -52,7 +51,7 @@ export type Err = {
         : { error: C };
 }[ErrCode];
 
-// The errors of some codes only: ErrOf<"locked" | "no_workspace">.
+// The errors of some codes only: ErrOf<"not_found" | "locked">.
 export type ErrOf<C extends ErrCode> = Extract<Err, { error: C }>;
 
 // What every language file provides. A new code doesn't compile until it has a message.

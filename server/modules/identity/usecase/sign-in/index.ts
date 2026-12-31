@@ -3,8 +3,8 @@ import { type Db, openDb } from "#server/db/client.ts";
 import type { AppEnv } from "#server/env.ts";
 import {
     findCredentialByEmail,
-    recordFailure,
-    recordSuccess
+    recordFailureInAdvance,
+    recordRightPassword
 } from "#server/modules/identity/internal/credential-repo.ts";
 import { findPrimaryMember } from "#server/modules/identity/internal/member-repo.ts";
 import { DUMMY_HASH, isPasswordCorrect } from "#server/modules/identity/internal/password.ts";
@@ -19,7 +19,7 @@ const LOCKOUT_MS = 15 * 60 * 1000;
 export type Input = { email: string; password: string };
 export type Result =
     | { token: string }
-    | ErrOf<"invalid_credentials" | "too_many_attempts" | "no_workspace" | "locked">;
+    | ErrOf<"invalid_credentials" | "too_many_attempts" | "locked">;
 
 export async function signIn(
     db: Db,
@@ -32,7 +32,13 @@ export async function signIn(
     // The lockout is a rule, but it isn't in the core: only one SQL statement that checks and
     // counts can stop guesses sent in parallel. It comes before the hash, which is expensive.
     if (credential) {
-        const failure = await recordFailure(db, credential.id, now, MAX_FAILURES, LOCKOUT_MS);
+        const failure = await recordFailureInAdvance(
+            db,
+            credential.id,
+            now,
+            MAX_FAILURES,
+            LOCKOUT_MS
+        );
         if (failure.kind === "lockedOut") {
             const minutes = Math.ceil((failure.unlocksAt.getTime() - now.getTime()) / 60_000);
             return { error: "too_many_attempts", params: { minutes } };
@@ -47,13 +53,13 @@ export async function signIn(
     const decision = decide({ credentialId: credential?.id, hashOk, member });
 
     switch (decision.kind) {
-        case "wrongPassword":
-            return { error: decision.error }; // recordFailure has counted it
-        case "refused":
-            await recordSuccess(db, decision.credentialId);
+        case "invalidCredentials":
+            return { error: decision.error }; // recordFailureInAdvance has counted it
+        case "locked":
+            await recordRightPassword(db, decision.credentialId);
             return { error: decision.error };
         case "accepted": {
-            await recordSuccess(db, decision.credentialId);
+            await recordRightPassword(db, decision.credentialId);
             const { id, workspaceId } = decision.member;
             return { token: await signSession({ memberId: id, workspaceId }, sessionSecret, now) };
         }

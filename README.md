@@ -59,7 +59,7 @@ curl -X POST "$URL/cdn-cgi/local/explorer/api/local/scheduled?worker=splittable-
 | A decision with no database in it | `server/modules/billing/usecase/cancel-subscription/core.ts` |
 | The shell that carries it out | `server/modules/billing/usecase/cancel-subscription/index.ts` |
 | One result, two kinds of client: a cookie or a token | `server/modules/identity/usecase/sign-in/pres.ts` |
-| A rule that only the database can hold | `recordCancellation` in `server/modules/billing/internal/subscription-repo.ts` |
+| A rule that only the database can hold | `recordCancellationUnlessUnpaid` in `server/modules/billing/internal/subscription-repo.ts` |
 | The same request sent ten times at once | `server/modules/billing/api/router.test.ts` |
 | A limit that ten requests at once can't pass | `insertMember` in `server/modules/membership/internal/team-repo.ts` |
 | One module asking another | `server/modules/membership/usecase/add-member/index.ts` |
@@ -71,7 +71,7 @@ curl -X POST "$URL/cdn-cgi/local/explorer/api/local/scheduled?worker=splittable-
 | A join that is allowed, because one module owns both tables | `findEmails` in `server/modules/marketing/internal/email-repo.ts` |
 | A page typed by the server's routes | `web/src/api.ts` |
 | Sign-in: four rules, whose order is a rule too | `server/modules/identity/usecase/sign-in/core.ts` |
-| A lockout that parallel guesses can't pass | `recordFailure` in `server/modules/identity/internal/credential-repo.ts` |
+| A lockout that parallel guesses can't pass | `recordFailureInAdvance` in `server/modules/identity/internal/credential-repo.ts` |
 | A route that forgot to say who may call it, refused | `server/modules/identity/api/guard.ts` |
 | The architecture as a test that can fail | `server/boundaries.test.ts` |
 | Which module depends on which, as a graph (`bun run graph`) | `scripts/module-graph.ts` |

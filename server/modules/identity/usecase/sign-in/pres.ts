@@ -9,7 +9,6 @@ type ErrorCode = Extract<Result, { error: string }>["error"];
 const STATUS: Record<ErrorCode, 401 | 403 | 429> = {
     invalid_credentials: 401,
     too_many_attempts: 429,
-    no_workspace: 403,
     locked: 403
 };
 

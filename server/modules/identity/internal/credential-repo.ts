@@ -12,10 +12,10 @@ export async function findCredentialByEmail(db: Db, email: string) {
 
 type FailureOutcome = { kind: "recorded" } | { kind: "lockedOut"; unlocksAt: Date };
 
-// Counts this attempt as failed before the password is checked. recordSuccess takes it back.
+// Counts this attempt as failed before the password is checked. recordRightPassword takes it back.
 // One statement checks the counter and raises it, so guesses sent at the same moment queue up,
 // and each uses one of the allowed attempts. Read, decide, write would let them all through.
-export async function recordFailure(
+export async function recordFailureInAdvance(
     db: Db,
     id: number,
     now: Date,
@@ -41,7 +41,7 @@ export async function recordFailure(
     return { kind: "lockedOut", unlocksAt: new Date(lockedAt + lockoutMs) };
 }
 
-export async function recordSuccess(db: Db, id: number) {
+export async function recordRightPassword(db: Db, id: number) {
     await db.run(sql`
         UPDATE password_credentials SET failed_count = 0, last_failed_at = NULL WHERE id = ${id}
     `);
