@@ -12,8 +12,8 @@ The code of a book. A reader must be able to follow every file, so keep it small
 - `usecase/<name>/`: The business that an action carries out when there is something to decide. `index.ts` is the shell, with the types it takes and returns. Beside it is `core.ts`, or `core/decide-<what>.ts` for each of several decisions. It has always both: without a core there is nothing to decide, so it is an action. It takes plain values and knows no request, status or cookie. Never imports another use case.
 - `api/`: The door. The only folder that other modules, `server/entry/` and `scripts/` may import. A module has only the files it needs:
   - `index.ts`: For other modules. It may offer the work of the module's own actions. No module imports another module's action.
-  - `router.ts`: Which request starts which action, and who may.
-  - `action/<name>/`: What an entry point starts. See "Actions, use cases and flows" below.
+  - `router.ts`: Which request starts which action, and who may. It holds every route of the module and answers none itself.
+  - `action/<name>/`: What an entry point starts. A folder without an `index.ts` is a flow: `action/<flow>/<name>/`. See "Actions" and "Flows" below.
 
 `server/entry/` holds the entry points, where work starts: `http.ts` (a request), `queue.ts` (an event) and `cron.ts` (the schedule). Each one receives, then starts an action: `http.ts` through the module's router, the other two directly. No rules, no queries. Modules meet there. Modules never import it.
 
@@ -25,7 +25,7 @@ Modules never form a cycle. `DEPENDS_ON` in `server/boundaries.test.ts` lists wh
 
 A module is named after a domain or an activity (Billing), a table after things you can count (`invoices`).
 
-## Actions, use cases and flows
+## Actions
 
 - An action is one start and one run. A request, a message, the schedule and a command each start one. It translates what arrived, gets the work done and answers.
 - An action has one use case or none. Listing the teams has none. A Create with no decision in it has none either, until the day it has to decide something.
@@ -33,7 +33,16 @@ A module is named after a domain or an activity (Billing), a table after things 
 - `index.ts` exports `<name>Action`, `vldt.ts` checks the shape of the input, and `pres.ts` turns the result into a response. An action that a request doesn't start has only `index.ts`.
 - Only the function that ends in `Action` touches the request. Every step below it takes plain values, so it can move to another service.
 - An action holds no query: it calls `internal/`, or its use case.
-- A flow is several actions that together reach one goal: `cancel-subscription`, then `send-winback`, then `pay-refunds`. The next step is always another action, never a second use case in the same one. What happens next is saved in a row, so a later action finds it.
+- Once an action has a use case, all of its business work is in there. The action only translates: it reads the member, the input or a cookie, calls the use case and presents the result. A business step left in the action is missing from the use case's story, and is skipped by the next action that starts the same use case.
+- A CRUD action lies flat: `list-teams`, `create-team`. There is no `team/` folder, because `router.ts` already shows what you can do with a team. When changing a field has a consequence, it isn't an update: `lock-user`, never `update-user` with a status.
+
+## Flows
+
+- A flow is all the actions that together satisfy one need, of a user or of the business. It ends when the need is satisfied. How big is one need? Ask after each action: if everything stopped here, would they have what they came for?
+- Its actions may follow an order, offer different ways to the same end, or wait for somebody else. The next step is always another action, never a second use case in the same one.
+- Two or more actions of a flow in one module share a folder: `api/action/cancellation/pay-refunds/`. It holds only actions, has a noun for its name, and is never a topic (`team/`). One that is alone in its module, or serves several flows, stays at the top level. `usecase/` stays flat.
+- `docs/flows.md` shows every flow: whose need, its actions in order, what starts each one, and what remembers it in between. Update it in the same commit. `server/flows.test.ts` checks that the folders and the page agree, but not that the actions serve one need: a person must.
+- What happens next is saved in a row, so a later action finds it.
 
 ## Use cases
 

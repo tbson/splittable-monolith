@@ -23,13 +23,13 @@ Paths are inside `server/modules/`.
 |---|---|---|---|---|
 | The refund is prorated by the time left, rounded down to a cent | When computed | Billing | `billing/usecase/cancel-subscription/core.ts` | |
 | A subscription is cancelled once, and refunded at most once | At every commit | Billing | `cancelUnlessUnpaid`; the unique index `payments_refund_key` | |
-| A refund is paid back through the payment service, once | Eventually | Billing | `billing/api/action/pay-refunds/`, every 5 minutes; the same key on every try | The demo writes the refund to the log |
+| A refund is paid back through the payment service, once | Eventually | Billing | `billing/api/action/cancellation/pay-refunds/`, every 5 minutes; the same key on every try | The demo writes the refund to the log |
 
 ## Try to win customers back
 
 | Rule | Must be true | Module | Enforced in | Status |
 |---|---|---|---|---|
-| A cancelled subscription brings a win-back email, right away | Eventually | Marketing, told by Billing | `marketing/api/action/send-winback/`, started by `server/entry/queue.ts`; `billing/api/action/announce-cancellations/` repeats what was missed | The demo writes the email to the log |
+| A cancelled subscription brings a win-back email, right away | Eventually | Marketing, told by Billing | `marketing/api/action/send-winback/`, started by `server/entry/queue.ts`; `billing/api/action/announcement/announce-cancellations/` repeats what was missed | The demo writes the email to the log |
 | It goes to the workspace's owners who aren't locked | When acting | The app asks Identity, and tells Marketing | `findOwnerEmails` in `identity/internal/member-repo.ts`, called in `server/entry/queue.ts` | |
 | One win-back email per cancellation | At every commit for the record | Marketing | The unique index `marketing_emails_subscription_id_template_id_key` | The email itself can repeat after a crash, or when two copies of the event run at once. It then has the same key, for the email service to drop |
 | Only an owner sees which emails the workspace got | When acting | The app | `owner()` on the route in `server/entry/marketing-emails.ts` | |

@@ -6,8 +6,9 @@ import { cookieOf, send } from "#server/test/client.ts";
 import { startTestD1 } from "#server/test/db.ts";
 import { fakeQueue } from "#server/test/queue.ts";
 import { seedWorkspace } from "#server/test/seed.ts";
-import { announceCancellationsAction } from "#server/modules/billing/api/action/announce-cancellations/index.ts";
-import { closeAnnouncementAction } from "#server/modules/billing/api/action/close-announcement/index.ts";
+import { announceCancellationsAction } from "#server/modules/billing/api/action/announcement/announce-cancellations/index.ts";
+import { closeAnnouncementAction } from "#server/modules/billing/api/action/announcement/close-announcement/index.ts";
+import { cancelSubscription } from "#server/modules/billing/usecase/cancel-subscription/index.ts";
 
 const MINUTE = 60_000;
 const d1 = await startTestD1();
@@ -50,6 +51,13 @@ test("the sweep announces what nobody finished, oldest first, until it is record
     expect(await sweep(now)).toEqual([{ type, ...newer }]);
     await closeAnnouncementAction(db, newer.subscriptionId, now);
     expect(await sweep(now)).toEqual([]);
+});
+
+test("the use case announces, whoever starts it", async () => {
+    const { workspaceId, subscriptionId } = await newWorkspace();
+    const { queue, sent } = fakeQueue();
+    await cancelSubscription(db, queue, workspaceId, { id: subscriptionId }, new Date());
+    expect(sent).toEqual([{ type: "subscription.cancelled", workspaceId, subscriptionId }]);
 });
 
 test("a queue that is down doesn't fail the cancellation, and the sweep makes up for it", async () => {

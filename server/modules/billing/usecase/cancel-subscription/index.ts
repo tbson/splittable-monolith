@@ -1,4 +1,6 @@
 import type { Db } from "#server/db/client.ts";
+import type { SubscriptionCancelled } from "#server/modules/billing/api/events.ts";
+import { announce } from "#server/modules/billing/internal/announcement.ts";
 import {
     findSubscription,
     cancelUnlessUnpaid
@@ -16,6 +18,7 @@ const deps = { findSubscription };
 
 export async function cancelSubscription(
     db: Db,
+    events: Queue<SubscriptionCancelled>,
     workspaceId: number,
     { id }: Input,
     now: Date,
@@ -32,6 +35,7 @@ export async function cancelSubscription(
         case "cancel": {
             const outcome = await cancelUnlessUnpaid(db, id, decision.refundCents, now);
             if (outcome !== "cancelled") return { error: outcome };
+            await announce(events, { workspaceId, subscriptionId: id });
             return { refundCents: decision.refundCents };
         }
     }

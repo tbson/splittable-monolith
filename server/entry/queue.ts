@@ -1,6 +1,6 @@
 import { openDb } from "#server/db/client.ts";
 import type { AppEvent, Env } from "#server/env.ts";
-import { closeAnnouncementAction } from "#server/modules/billing/api/action/close-announcement/index.ts";
+import { closeAnnouncementAction } from "#server/modules/billing/api/action/announcement/close-announcement/index.ts";
 import { findOwnerEmails } from "#server/modules/identity/api/index.ts";
 import { marketingFor } from "./marketing.ts";
 

@@ -8,6 +8,7 @@ import {
 import { cancelSubscription } from "#server/modules/billing/usecase/cancel-subscription/index.ts";
 import { cookieOf, send } from "#server/test/client.ts";
 import { startTestD1 } from "#server/test/db.ts";
+import { fakeQueue } from "#server/test/queue.ts";
 import { seedMember, seedWorkspace } from "#server/test/seed.ts";
 
 const d1 = await startTestD1();
@@ -59,7 +60,7 @@ test("halfway through the period, exactly half of the money goes back", async ()
         SELECT (starts_at + ends_at) / 2 AS middle FROM subscriptions WHERE id = ${id}
     `);
     const halfway = new Date(middle);
-    expect(await cancelSubscription(db, workspaceId, { id }, halfway)).toEqual({ refundCents: 1500 });
+    expect(await cancelSubscription(db, fakeQueue().queue, workspaceId, { id }, halfway)).toEqual({ refundCents: 1500 });
     expect(await refundsOf(id)).toMatchObject([{ status: "pending", amountCents: 1500 }]);
 });
 
@@ -105,11 +106,11 @@ test("the write refuses by itself when the facts changed after they were loaded"
 test("another request cancels between the read and the write", async () => {
     const { workspaceId, subscriptionId: id } = await newWorkspace();
     const now = new Date();
-    const result = await cancelSubscription(db, workspaceId, { id }, now, {
+    const result = await cancelSubscription(db, fakeQueue().queue, workspaceId, { id }, now, {
         findSubscription: async (...args) => {
             const found = await findSubscription(...args); // the real one: "active"
             // The other request:
-            await cancelSubscription(db, workspaceId, { id }, now);
+            await cancelSubscription(db, fakeQueue().queue, workspaceId, { id }, now);
             return found;
         }
     });
